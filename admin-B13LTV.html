@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>B13L TV - Painel Admin</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #000;
+            color: #00ff00;
+            padding: 20px;
+        }
+
+        .header {
+            background: rgba(255, 215, 0, 0.1);
+            border: 2px solid #ffd700;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.3);
+        }
+
+        .header h1 {
+            font-size: 36px;
+            color: #ffd700;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px #ffd700;
+        }
+
+        .header p {
+            color: #00ff00;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: rgba(0, 255, 0, 0.1);
+            border: 2px solid #00ff00;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.3);
+            transition: all 0.3s;
+        }
+
+        .stat-card:hover {
+            border-color: #ffd700;
+            box-shadow: 0 0 25px rgba(255, 215, 0, 0.5);
+        }
+
+        .stat-value {
+            font-size: 36px;
+            font-weight: bold;
+            color: #ffd700;
+            margin-bottom: 5px;
+            text-shadow: 0 0 10px #ffd700;
+        }
+
+        .stat-label {
+            color: #00ff00;
+            font-size: 14px;
+        }
+
+        .pendentes-section {
+            background: rgba(255, 215, 0, 0.1);
+            border: 2px solid #ffd700;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.3);
+        }
+
+        .pendentes-section h2 {
+            color: #ffd700;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px #ffd700;
+        }
+
+        .pedido-card {
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #00ff00;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.2);
+        }
+
+        .pedido-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #00ff00;
+        }
+
+        .pedido-header h3 {
+            color: #ffd700;
+            font-size: 20px;
+        }
+
+        .pedido-header p {
+            color: #00ff00;
+            font-size: 14px;
+        }
+
+        .pedido-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .info-item {
+            padding: 12px;
+            background: rgba(0, 255, 0, 0.05);
+            border: 1px solid #00ff00;
+            border-radius: 8px;
+        }
+
+        .info-label {
+            font-size: 12px;
+            color: #00ff00;
+            margin-bottom: 5px;
+        }
+
+        .info-value {
+            font-size: 16px;
+            font-weight: 600;
+            color: #ffd700;
+        }
+
+        .comprovante-container {
+            margin: 20px 0;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            border-radius: 12px;
+            border: 2px solid #ffd700;
+        }
+
+        .comprovante-img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 12px;
+            cursor: pointer;
+            border: 2px solid #00ff00;
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.3);
+            transition: all 0.3s;
+        }
+
+        .comprovante-img:hover {
+            border-color: #ffd700;
+            box-shadow: 0 0 25px rgba(255, 215, 0, 0.5);
+            transform: scale(1.02);
+        }
+
+        .download-link {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 10px 20px;
+            background: #ffd700;
+            color: #000;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .download-link:hover {
+            background: #ffed4e;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.6);
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 14px 28px;
+            border: 2px solid;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            flex: 1;
+        }
+
+        .btn-approve {
+            background: #00ff00;
+            border-color: #00ff00;
+            color: #000;
+        }
+
+        .btn-approve:hover {
+            background: #00cc00;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.6);
+        }
+
+        .btn-reject {
+            background: #ff0000;
+            border-color: #ff0000;
+            color: #fff;
+        }
+
+        .btn-reject:hover {
+            background: #cc0000;
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.6);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            position: relative;
+            max-width: 95%;
+            max-height: 95%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal img {
+            max-width: 100%;
+            max-height: 90vh;
+            width: auto;
+            height: auto;
+            border-radius: 12px;
+            border: 3px solid #ffd700;
+            box-shadow: 0 0 50px rgba(255, 215, 0, 0.6);
+        }
+
+        .close-modal {
+            position: fixed;
+            top: 30px;
+            right: 30px;
+            background: #ffd700;
+            border: none;
+            color: #000;
+            font-size: 28px;
+            font-weight: bold;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            cursor: pointer;
+            z-index: 1001;
+            transition: all 0.3s;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
+        }
+
+        .close-modal:hover {
+            background: #ffed4e;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.8);
+            transform: rotate(90deg);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #00ff00;
+        }
+
+        .empty-state h3 {
+            font-size: 24px;
+            color: #ffd700;
+            margin-bottom: 10px;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 12px;
+            background: rgba(0, 255, 0, 0.05);
+            border: 2px solid #00ff00;
+            border-radius: 8px;
+            color: #00ff00;
+            font-size: 14px;
+            min-height: 80px;
+            margin-top: 10px;
+            font-family: inherit;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #ffd700;
+            box-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+
+        .badge {
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            border: 2px solid;
+        }
+
+        .badge-pending {
+            background: rgba(255, 215, 0, 0.2);
+            color: #ffd700;
+            border-color: #ffd700;
+        }
+
+        .refresh-btn {
+            background: #ffd700;
+            color: #000;
+            padding: 12px 24px;
+            border: 2px solid #ffd700;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            transition: all 0.3s;
+        }
+
+        .refresh-btn:hover {
+            background: #ffed4e;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
+        }
+
+        .error-message {
+            color: #ff0000;
+            padding: 15px;
+            background: rgba(255, 0, 0, 0.1);
+            border: 2px solid #ff0000;
+            border-radius: 8px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🔐 B13L TV - Painel Administrativo</h1>
+        <p>Gerenciamento de pedidos e aprovações</p>
+    </div>
+
+    <div class="stats">
+        <div class="stat-card">
+            <div class="stat-value" id="total-pendentes">0</div>
+            <div class="stat-label">Pedidos Pendentes</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="total-aprovados">0</div>
+            <div class="stat-label">Aprovados Hoje</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="total-valor">R$ 0,00</div>
+            <div class="stat-label">Valor Pendente</div>
+        </div>
+    </div>
+
+    <button class="refresh-btn" id="refresh-btn">🔄 Atualizar</button>
+
+    <div class="pendentes-section">
+        <h2>Pedidos Pendentes</h2>
+        <div id="pedidos-container">
+            <div class="empty-state">
+                <h3>Carregando...</h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para visualizar comprovante -->
+    <div id="image-modal" class="modal">
+        <button class="close-modal" id="close-modal-btn">✕</button>
+        <div class="modal-content">
+            <img id="modal-image" src="" alt="Comprovante">
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://qtxdxamzfgidlpokoxci.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF0eGR4YW16ZmdpZGxwb2tveGNpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjkxMDA4MDIsImV4cCI6MjA4NDY3NjgwMn0.AbrqLecxFhFOLJQLylNpDqR3PkORJkhUrsxLzdL4gWw';
+        
+        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        function init() {
+            loadPedidos();
+            document.getElementById('refresh-btn').addEventListener('click', loadPedidos);
+            document.getElementById('close-modal-btn').addEventListener('click', closeImageModal);
+            
+            document.getElementById('image-modal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    closeImageModal();
+                }
+            });
+
+            // Auto-refresh a cada 10 segundos
+            setInterval(loadPedidos, 10000);
+        }
+
+        async function loadPedidos() {
+            const container = document.getElementById('pedidos-container');
+            container.innerHTML = '<div class="empty-state"><h3>Carregando...</h3></div>';
+
+            try {
+                const { data: pedidos, error } = await supabaseClient
+                    .from('pedidos')
+                    .select(`
+                        *,
+                        revendedores(nome, email, whatsapp)
+                    `)
+                    .eq('status', 'pendente')
+                    .order('created_at', { ascending: false });
+
+                if (error) throw error;
+
+                document.getElementById('total-pendentes').textContent = pedidos.length;
+
+                const totalValor = pedidos.reduce((sum, p) => sum + parseFloat(p.valor), 0);
+                document.getElementById('total-valor').textContent = 
+                    'R$ ' + totalValor.toFixed(2).replace('.', ',');
+
+                const hoje = new Date();
+                hoje.setHours(0, 0, 0, 0);
+
+                const { data: aprovados } = await supabaseClient
+                    .from('pedidos')
+                    .select('*', { count: 'exact' })
+                    .eq('status', 'aprovado')
+                    .gte('aprovado_em', hoje.toISOString());
+
+                document.getElementById('total-aprovados').textContent = aprovados?.length || 0;
+
+                if (pedidos.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <h3>✅ Nenhum pedido pendente</h3>
+                            <p>Todos os pedidos foram processados!</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                for (const pedido of pedidos) {
+                    const dataHora = new Date(pedido.created_at).toLocaleString('pt-BR');
+                    const comprovanteUrl = await getComprovanteUrl(pedido.comprovante_url);
+                    
+                    const pedidoCard = document.createElement('div');
+                    pedidoCard.className = 'pedido-card';
+                    pedidoCard.innerHTML = `
+                        <div class="pedido-header">
+                            <div>
+                                <h3>${pedido.revendedores.nome}</h3>
+                                <p>${dataHora}</p>
+                            </div>
+                            <span class="badge badge-pending">PENDENTE</span>
+                        </div>
+
+                        <div class="pedido-info">
+                            <div class="info-item">
+                                <div class="info-label">Nome no Comprovante</div>
+                                <div class="info-value">${pedido.nome_pagador}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">CPF</div>
+                                <div class="info-value">${pedido.cpf_pagador}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Créditos</div>
+                                <div class="info-value">${pedido.creditos}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Valor</div>
+                                <div class="info-value">R$ ${parseFloat(pedido.valor).toFixed(2)}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Email Revendedor</div>
+                                <div class="info-value">${pedido.revendedores.email}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">WhatsApp</div>
+                                <div class="info-value">${pedido.revendedores.whatsapp || '-'}</div>
+                            </div>
+                        </div>
+
+                        <div class="comprovante-container" id="comprovante-${pedido.id}">
+                            <div class="info-label" style="margin-bottom: 10px; color:#ffd700;">📄 Comprovante de Pagamento</div>
+                            <div style="color:#ffd700;">Carregando comprovante...</div>
+                        </div>
+
+                        <div class="info-label" style="margin-top: 20px;">Observações (opcional)</div>
+                        <textarea id="obs-${pedido.id}" placeholder="Adicione observações sobre este pedido..."></textarea>
+
+                        <div class="actions">
+                            <button class="btn btn-approve" onclick="aprovarPedido('${pedido.id}')">
+                                ✅ Confirmar Aprovação
+                            </button>
+                            <button class="btn btn-reject" onclick="rejeitarPedido('${pedido.id}', '${pedido.revendedor_id}', ${pedido.creditos})">
+                                ❌ Rejeitar e Remover Créditos
+                            </button>
+                        </div>
+                    `;
+                    
+                    container.appendChild(pedidoCard);
+                    
+                    // Carregar imagem após adicionar o card
+                    loadImage(comprovanteUrl, pedido.id);
+                }
+
+            } catch (error) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <h3 style="color: #ff0000;">❌ Erro ao carregar pedidos</h3>
+                        <p>${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        async function getComprovanteUrl(path) {
+            const { data, error } = await supabaseClient.storage
+                .from('comprovantes')
+                .createSignedUrl(path, 3600); // URL válida por 1 hora
+
+            if (error) {
+                console.error('Erro ao criar URL:', error);
+                return null;
+            }
+
+            return data.signedUrl;
+        }
+
+        function loadImage(url, pedidoId) {
+            const container = document.getElementById(`comprovante-${pedidoId}`);
+            
+            if (!url) {
+                container.innerHTML = `
+                    <div class="error-message">
+                        ❌ Erro ao carregar o comprovante<br>
+                        <small>URL não disponível</small>
+                    </div>
+                `;
+                return;
+            }
+
+            const img = new Image();
+            
+            img.onload = function() {
+                container.innerHTML = `
+                    <div class="info-label" style="margin-bottom: 10px; color:#ffd700;">📄 Comprovante de Pagamento (clique para ampliar)</div>
+                    <img src="${url}" 
+                         class="comprovante-img" 
+                         onclick="viewImage('${url}')"
+                         alt="Comprovante">
+                    <a href="${url}" target="_blank" class="download-link" style="margin-top:15px;">
+                        📥 Abrir em Nova Aba
+                    </a>
+                `;
+            };
+            
+            img.onerror = function() {
+                container.innerHTML = `
+                    <div class="error-message">
+                        ❌ Erro ao carregar a imagem<br>
+                        <small>Tente abrir o link diretamente</small><br>
+                        <a href="${url}" target="_blank" class="download-link" style="margin-top:10px;">
+                            📥 Tentar Abrir Comprovante
+                        </a>
+                    </div>
+                `;
+            };
+            
+            img.src = url;
+        }
+
+        function viewImage(url) {
+            const modalImg = document.getElementById('modal-image');
+            const modal = document.getElementById('image-modal');
+            
+            modalImg.src = url;
+            modal.classList.add('active');
+        }
+
+        function closeImageModal() {
+            const modal = document.getElementById('image-modal');
+            modal.classList.remove('active');
+            document.getElementById('modal-image').src = '';
+        }
+
+        async function aprovarPedido(pedidoId) {
+            if (!confirm('✅ Confirmar aprovação deste pedido?\n\nOs créditos já foram liberados automaticamente.\nEsta ação apenas marcará o pedido como aprovado definitivamente.')) {
+                return;
+            }
+
+            const obs = document.getElementById(`obs-${pedidoId}`).value;
+
+            try {
+                const { error } = await supabaseClient
+                    .from('pedidos')
+                    .update({
+                        status: 'aprovado',
+                        aprovado_em: new Date().toISOString(),
+                        observacoes: obs || null
+                    })
+                    .eq('id', pedidoId);
+
+                if (error) throw error;
+
+                alert('✅ Pedido aprovado com sucesso!\n\nO revendedor já pode usar os créditos normalmente.');
+                await loadPedidos();
+
+            } catch (error) {
+                alert('❌ Erro ao aprovar pedido: ' + error.message);
+                console.error('Erro:', error);
+            }
+        }
+
+ async function rejeitarPedido(pedidoId, revendedorId, creditos) {
+    const motivo = prompt('⚠️ Motivo da rejeição:\n\n(Esta informação será registrada para controle)');
+    if (!motivo || motivo.trim() === '') {
+        alert('É necessário informar um motivo para rejeição.');
+        return;
+    }
+
+    if (!confirm(`⚠️ CONFIRMAR REJEIÇÃO\n\nEsta ação irá:\n✗ Rejeitar o pedido\n✗ Remover ${creditos} crédito(s) do revendedor\n\nDeseja continuar?`)) {
+        return;
+    }
+
+    try {
+        // 1. Buscar dados do revendedor
+        const { data: revendedor, error: fetchError } = await supabaseClient
+            .from('revendedores')
+            .select('creditos, nome')
+            .eq('id', revendedorId)
+            .single();
+
+        if (fetchError) throw fetchError;
+
+        console.log('Revendedor:', revendedor.nome);
+        console.log('Créditos atuais:', revendedor.creditos);
+        console.log('Créditos a remover:', creditos);
+
+        // 2. Buscar PINs gerados recentemente (últimos 30 minutos)
+        const trintaMinutosAtras = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+        
+        const { data: pinsRecentes, error: pinsError } = await supabaseClient
+            .from('pins_gerados')
+            .select('*')
+            .eq('revendedor_id', revendedorId)
+            .gte('created_at', trintaMinutosAtras)
+            .order('created_at', { ascending: false })
+            .limit(creditos);
+
+        if (pinsError) throw pinsError;
+
+        console.log('PINs recentes encontrados:', pinsRecentes?.length || 0);
+
+        let pinsExcluidos = 0;
+
+        // 3. Se encontrou PINs recentes, perguntar se quer excluir
+        if (pinsRecentes && pinsRecentes.length > 0) {
+            const listaPins = pinsRecentes.map(p => 
+                `  • PIN: ${p.pin} - Cliente: ${p.nome_cliente || 'Sem nome'} - Criado: ${new Date(p.created_at).toLocaleString('pt-BR')}`
+            ).join('\n');
+
+            const confirmarExclusao = confirm(
+                `⚠️ ATENÇÃO - PINs RECENTES DETECTADOS!\n\n` +
+                `Foram encontrados ${pinsRecentes.length} PIN(s) gerado(s) nos últimos 30 minutos:\n\n` +
+                `${listaPins}\n\n` +
+                `🗑️ Deseja EXCLUIR esses PINs?\n\n` +
+                `(Recomendado se o cliente usou os créditos antes da aprovação)`
+            );
+
+            if (confirmarExclusao) {
+                for (const pin of pinsRecentes) {
+                    try {
+                        console.log(`🗑️ Excluindo PIN ${pin.pin}...`);
+
+                        // Excluir do Supabase
+                        const { error: deleteSupaError } = await supabaseClient
+                            .from('pins_gerados')
+                            .delete()
+                            .eq('id', pin.id);
+
+                        if (deleteSupaError) {
+                            console.error('Erro ao excluir do Supabase:', deleteSupaError);
+                            continue;
+                        }
+
+                        console.log(`✅ PIN ${pin.pin} excluído do Supabase`);
+
+                        // Excluir do Firebase
+                        const firestoreUrl = `https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${pin.pin}?key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`;
+                        
+                        const response = await fetch(firestoreUrl, { method: 'DELETE' });
+
+                        if (response.ok) {
+                            console.log(`✅ PIN ${pin.pin} excluído do Firebase`);
+                            pinsExcluidos++;
+                        } else {
+                            console.error(`Erro ao excluir PIN ${pin.pin} do Firebase`);
+                        }
+
+                    } catch (err) {
+                        console.error(`Erro ao excluir PIN ${pin.pin}:`, err);
+                    }
+                }
+
+                console.log(`✅ Total de PINs excluídos: ${pinsExcluidos}`);
+            }
+        }
+
+        // 4. Atualizar status do pedido para rejeitado
+        const { error: pedidoError } = await supabaseClient
+            .from('pedidos')
+            .update({
+                status: 'rejeitado',
+                observacoes: motivo,
+                rejeitado_em: new Date().toISOString()
+            })
+            .eq('id', pedidoId);
+
+        if (pedidoError) throw pedidoError;
+
+        // 5. Remover créditos
+        const novosCreditos = Math.max(0, revendedor.creditos - creditos);
+        
+        const { error: creditoError } = await supabaseClient
+            .from('revendedores')
+            .update({ creditos: novosCreditos })
+            .eq('id', revendedorId);
+
+        if (creditoError) throw creditoError;
+
+        // 6. Mensagem de sucesso
+        alert(
+            `✅ PEDIDO REJEITADO COM SUCESSO!\n\n` +
+            `📊 Resumo da ação:\n` +
+            `• Revendedor: ${revendedor.nome}\n` +
+            `• Créditos removidos: ${creditos}\n` +
+            `• Saldo atual: ${novosCreditos} crédito(s)\n` +
+            (pinsExcluidos > 0 ? `• PINs excluídos: ${pinsExcluidos}\n` : '') +
+            `\n📝 Motivo: ${motivo}`
+        );
+
+        await loadPedidos();
+
+    } catch (error) {
+        alert('❌ Erro ao rejeitar pedido: ' + error.message);
+        console.error('Erro completo:', error);
+    }
+}
+
+
+        init();
+    </script>
+</body>
+</html>

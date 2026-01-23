@@ -1,0 +1,2239 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>B13L TV - Painel de Revenda</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #000;
+            color: #00ff00;
+            min-height: 100vh;
+        }
+
+        /* Login Screen */
+        .login-screen {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .login-container {
+            background: rgba(0, 0, 0, 0.95);
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.5);
+            width: 100%;
+            max-width: 400px;
+            border: 2px solid #ffd700;
+        }
+
+        .logo {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .logo h1 {
+            color: #ffd700;
+            font-size: 48px;
+            font-weight: bold;
+            text-shadow: 0 0 20px #ffd700, 0 0 40px #ffd700;
+            animation: neonGlow 1.5s ease-in-out infinite alternate;
+        }
+
+        @keyframes neonGlow {
+            from { text-shadow: 0 0 10px #ffd700, 0 0 20px #ffd700, 0 0 30px #ffd700; }
+            to { text-shadow: 0 0 20px #ffd700, 0 0 40px #ffd700, 0 0 60px #ffd700; }
+        }
+
+        .logo p {
+            color: #00ff00;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 12px;
+            background: transparent;
+            border: 1px solid #ffd700;
+            border-radius: 8px;
+            color: #00ff00;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            background: #ffd700;
+            color: #000;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #00ff00;
+            font-size: 14px;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            background: rgba(0, 255, 0, 0.05);
+            border: 1px solid #00ff00;
+            border-radius: 8px;
+            color: #00ff00;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #ffd700;
+            box-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: #ffd700;
+            border: none;
+            border-radius: 8px;
+            color: #000;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background: #ffed4e;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.8);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .message {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .message.error {
+            background: rgba(255, 0, 0, 0.1);
+            border: 1px solid #ff0000;
+            color: #ff0000;
+        }
+
+        .message.success {
+            background: rgba(0, 255, 0, 0.1);
+            border: 1px solid #00ff00;
+            color: #00ff00;
+        }
+
+        .form-content {
+            display: none;
+        }
+
+        .form-content.active {
+            display: block;
+        }
+
+        /* Dashboard Layout */
+        .dashboard {
+            display: none;
+        }
+
+        .dashboard.active {
+            display: flex;
+        }
+
+        .sidebar {
+            width: 280px;
+            background: #000;
+            border-right: 2px solid #ffd700;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.3);
+            padding: 20px;
+            min-height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+        }
+
+        .user-info {
+            padding: 20px;
+            background: rgba(255, 215, 0, 0.1);
+            border: 2px solid #ffd700;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.2);
+        }
+
+        .user-name {
+            font-size: 14px;
+            color: #00ff00;
+            margin-bottom: 8px;
+        }
+
+        .credits-display {
+            font-size: 32px;
+            font-weight: bold;
+            color: #ffd700;
+            text-shadow: 0 0 10px #ffd700;
+        }
+
+        .credits-label {
+            font-size: 12px;
+            color: #00ff00;
+            margin-top: 5px;
+        }
+
+        .menu {
+            list-style: none;
+        }
+
+        .menu-item {
+            padding: 15px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 1px solid transparent;
+            color: #00ff00;
+        }
+
+        .menu-item:hover {
+            border-color: #ffd700;
+            background: rgba(255, 215, 0, 0.1);
+        }
+
+        .menu-item.active {
+            background: #ffd700;
+            color: #000;
+            font-weight: 600;
+        }
+
+        .menu-item.logout {
+            color: #ff0000;
+            margin-top: 20px;
+            border-color: #ff0000;
+        }
+
+        .main-content {
+            margin-left: 280px;
+            padding: 40px;
+            min-height: 100vh;
+        }
+
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        .header {
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 36px;
+            margin-bottom: 5px;
+            color: #ffd700;
+            text-shadow: 0 0 10px #ffd700;
+        }
+
+        .header p {
+            color: #00ff00;
+        }
+
+.cards-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr); /* 2 colunas = cards maiores */
+    gap: 25px;
+}
+
+@media (max-width: 768px) {
+    .cards-grid {
+        grid-template-columns: 1fr; /* 1 coluna no mobile */
+    }
+}
+
+
+
+        .card {
+            background: #000;
+            padding: 25px;
+            border-radius: 12px;
+            border: 2px solid #00ff00;
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.3);
+            transition: all 0.3s;
+        }
+
+        .card:hover {
+            border-color: #ffd700;
+            box-shadow: 0 0 25px rgba(255, 215, 0, 0.5);
+        }
+
+        .card-title {
+            font-size: 20px;
+            color: #00ff00;
+            margin-bottom: 10px;
+        }
+
+        .card-value {
+            font-size: 36px;
+            font-weight: bold;
+            color: #ffd700;
+            text-shadow: 0 0 10px #ffd700;
+        }
+
+        .card-subtitle {
+            font-size: 15px;
+            color: #00ff00;
+            margin-top: 5px;
+        }
+
+        /* Pacotes de Créditos - Layout Horizontal */
+        .packages-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .package-card {
+            background: #000;
+            border: 2px solid #00ff00;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s;
+            cursor: pointer;
+            position: relative;
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .package-card:hover {
+            border-color: #ffd700;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.5);
+            transform: translateY(-5px);
+        }
+
+        .package-card.popular::before {
+            content: 'POPULAR';
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #ffd700;
+            color: #000;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .credits-amount {
+            font-size: 36px;
+            font-weight: bold;
+            color: #ffd700;
+            text-shadow: 0 0 10px #ffd700;
+            margin-bottom: 5px;
+        }
+
+        .credits-label-pkg {
+            color: #00ff00;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .price-total {
+            font-size: 18px;
+            color: #ffd700;
+            margin-bottom: 5px;
+        }
+
+        .price-unit {
+            font-size: 11px;
+            color: #00ff00;
+            margin-bottom: 15px;
+        }
+
+        .buy-btn {
+            width: 100%;
+            padding: 10px;
+            background: #ffd700;
+            border: none;
+            border-radius: 8px;
+            color: #000;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .buy-btn:hover {
+            background: #ffed4e;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.8);
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: #000;
+            padding: 40px;
+            border-radius: 16px;
+            border: 2px solid #ffd700;
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+            box-shadow: 0 0 50px rgba(255, 215, 0, 0.5);
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: none;
+            border: none;
+            color: #ffd700;
+            font-size: 24px;
+            cursor: pointer;
+            width: auto;
+            padding: 0;
+        }
+
+        .pix-info {
+            background: rgba(255, 215, 0, 0.1);
+            border: 1px solid #ffd700;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .pix-key {
+            font-size: 16px;
+            font-weight: bold;
+            color: #ffd700;
+            margin: 10px 0;
+            word-break: break-all;
+        }
+
+        .copy-btn {
+            padding: 8px 16px;
+            background: rgba(255, 215, 0, 0.2);
+            border: 1px solid #ffd700;
+            border-radius: 6px;
+            color: #ffd700;
+            cursor: pointer;
+            font-size: 14px;
+            margin-top: 10px;
+            width: auto;
+        }
+
+        .file-upload {
+            border: 2px dashed #00ff00;
+            padding: 30px;
+            text-align: center;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .file-upload:hover {
+            border-color: #ffd700;
+            background: rgba(255, 215, 0, 0.05);
+        }
+
+        .file-upload input {
+            display: none;
+        }
+
+        /* Tabela */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #000;
+            border: 2px solid #00ff00;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #00ff00;
+        }
+
+        th {
+            background: rgba(0, 255, 0, 0.1);
+            color: #ffd700;
+            font-weight: 600;
+        }
+
+        tr:hover {
+            background: rgba(0, 255, 0, 0.05);
+        }
+
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-ativo {
+            background: rgba(0, 255, 0, 0.2);
+            color: #00ff00;
+            border: 1px solid #00ff00;
+        }
+
+        .status-inativo {
+            background: rgba(128, 128, 128, 0.2);
+            color: #808080;
+            border: 1px solid #808080;
+        }
+
+        .status-pendente {
+            background: rgba(255, 215, 0, 0.2);
+            color: #ffd700;
+            border: 1px solid #ffd700;
+        }
+
+        .status-expirado {
+            background: rgba(255, 0, 0, 0.2);
+            color: #ff0000;
+            border: 1px solid #ff0000;
+        }
+
+        .action-btn-small {
+            padding: 6px 12px;
+            font-size: 12px;
+            width: auto;
+            margin: 2px;
+            border: 1px solid #ffd700;
+        }
+
+        .action-btn-small.danger {
+            background: #ff0000;
+            border-color: #ff0000;
+            color: #fff;
+        }
+
+        .action-btn-small.success {
+            background: #00ff00;
+            border-color: #00ff00;
+            color: #000;
+        }
+
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+
+        .action-btn-large {
+            padding: 20px;
+            background: #ffd700;
+            border: 2px solid #ffd700;
+            border-radius: 12px;
+            color: #000;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .action-btn-large:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(255, 215, 0, 0.5);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .approval-message {
+            background: rgba(255, 215, 0, 0.1);
+            border: 2px solid #ffd700;
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .approval-message h3 {
+            color: #ffd700;
+            margin-bottom: 10px;
+            font-size: 24px;
+        }
+
+        .approval-message p {
+            color: #00ff00;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div id="login-screen" class="login-screen">
+        <div class="login-container">
+            <div class="logo">
+                <h1>B13L TV</h1>
+                <p>Painel de Revenda</p>
+            </div>
+
+            <div class="tabs">
+                <button class="tab active" id="tab-login">Login</button>
+                <button class="tab" id="tab-register">Cadastrar</button>
+            </div>
+
+            <div id="message" class="message"></div>
+
+            <!-- Login Form -->
+            <div id="login-form" class="form-content active">
+                <form id="form-login">
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="login-email" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Senha</label>
+                        <input type="password" id="login-password" required>
+                    </div>
+                    <button type="submit" id="login-btn">Entrar</button>
+                </form>
+            </div>
+
+            <!-- Register Form -->
+            <div id="register-form" class="form-content">
+                <form id="form-register">
+                    <div class="form-group">
+                        <label>Nome Completo</label>
+                        <input type="text" id="register-name" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="register-email" required>
+                    </div>
+                    <div class="form-group">
+                        <label>WhatsApp</label>
+                        <input type="tel" id="register-phone" placeholder="(00) 00000-0000" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Senha</label>
+                        <input type="password" id="register-password" minlength="6" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Confirmar Senha</label>
+                        <input type="password" id="register-confirm" minlength="6" required>
+                    </div>
+                    <button id="btn-criar-conta" onclick="handleRegister(event)">Criar Conta</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dashboard -->
+    <div id="dashboard-screen" class="dashboard">
+        <div class="sidebar">
+            <div class="logo">
+                <h1>B13L TV</h1>
+            </div>
+
+            <div class="user-info">
+                <div class="user-name" id="user-name">Carregando...</div>
+                <div class="credits-display" id="sidebar-credits">0</div>
+                <div class="credits-label">créditos</div>
+            </div>
+
+            <ul class="menu">
+
+<!-- Botão Download App -->
+<div class="menu-item download-app" onclick="mostrarModalDownload()" style="background: linear-gradient(135deg, #00ff00, #00cc00); color: #000; font-weight: bold; margin-top: 20px; cursor: pointer; transition: all 0.3s;">
+    📥 Baixar Aplicativo
+</div>
+
+<style>
+.download-app:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 20px rgba(0,255,0,0.5);
+}
+</style>
+
+                <li class="menu-item active" data-page="dashboard-page">
+                    📊 Dashboard
+                </li>
+                <li class="menu-item" data-page="comprar-page">
+                    💳 Comprar Créditos
+                </li>
+                <li class="menu-item" data-page="gerar-page">
+                    🔑 Gerar PIN
+                </li>
+                <li class="menu-item" data-page="clientes-page">
+                    👥 Clientes Ativos
+                </li>
+                <li class="menu-item logout" id="logout-btn">
+                    🚪 Sair
+                </li>
+            </ul>
+        </div>
+
+
+        <div class="main-content">
+            <!-- Dashboard Page -->
+            <div id="dashboard-page" class="page active">
+                <div class="header">
+                    <h1>Dashboard</h1>
+                    <p>Bem-vindo ao painel de revenda B13L TV</p>
+                </div>
+
+                <div class="cards-grid">
+                    <div class="card">
+                        <div class="card-title">Total de Créditos</div>
+                        <div class="card-value" id="total-credits">0</div>
+                        <div class="card-subtitle">Saldo atual</div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">PINs Gerados</div>
+                        <div class="card-value" id="total-pins">0</div>
+                        <div class="card-subtitle">Total criado</div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">PINs Ativos</div>
+                        <div class="card-value" id="active-pins">0</div>
+                        <div class="card-subtitle">Em uso</div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">PINs Inativos</div>
+                        <div class="card-value" id="inactive-pins">0</div>
+                        <div class="card-subtitle">Desativados</div>
+                    </div>
+                </div>
+
+                <div class="header">
+                    <h2>Ações Rápidas</h2>
+                </div>
+
+                <div class="quick-actions">
+                    <button class="action-btn-large" data-nav="comprar-page">
+                        💳 Comprar Créditos
+                    </button>
+                    <button class="action-btn-large" data-nav="gerar-page">
+                        🔑 Gerar PIN
+                    </button>
+                    <button class="action-btn-large" data-nav="clientes-page">
+                        👥 Ver Clientes
+                    </button>
+                </div>
+            </div>
+
+                                <!-- Suporte -->
+        <div style="background: linear-gradient(135deg, rgba(37,211,102,0.2), rgba(18,140,126,0.2)); padding: 10px; border-radius: 10px; margin-bottom: 10px; border-left: 4px solid #25D366;">
+            <p style="color: #fff; font-size: 10px; margin: 0 0 8px 0;">
+                <strong style="color: #25D366; font-size: 10px;">💬 Precisa de ajuda?</strong>
+            </p>
+            <a href="https://wa.me/message/PWMMI3VQ4LGLP1" 
+               target="_blank"
+               style="display: inline-block; background: #25D366; color: #fff; padding: 10px 10px; border-radius: 10px; text-decoration: none; font-weight: bold; font-size: 14px; transition: all 0.3s;"
+               onmouseover="this.style.background='#128C7E'"
+               onmouseout="this.style.background='#25D366'">
+                Falar com Suporte WhatsApp
+            </a>
+        </div>
+            
+            <!-- Comprar Créditos Page -->
+            <div id="comprar-page" class="page">
+                <div class="header">
+                    <h1>Comprar Créditos</h1>
+                    <p>Escolha o pacote ideal para sua revenda</p>
+                </div>
+
+                <div class="packages-container">
+                    <div class="package-card" data-credits="1" data-price="9.00">
+                        <div class="credits-amount">1</div>
+                        <div class="credits-label-pkg">Crédito</div>
+                        <div class="price-total">R$ 9,00</div>
+                        <div class="price-unit">R$ 9,00/crédito</div>
+                        <button class="buy-btn">Comprar</button>
+                    </div>
+
+                    <div class="package-card" data-credits="5" data-price="40.00">
+                        <div class="credits-amount">5</div>
+                        <div class="credits-label-pkg">Créditos</div>
+                        <div class="price-total">R$ 40,00</div>
+                        <div class="price-unit">R$ 8,00/crédito</div>
+                        <button class="buy-btn">Comprar</button>
+                    </div>
+
+                    <div class="package-card popular" data-credits="10" data-price="70.00">
+                        <div class="credits-amount">10</div>
+                        <div class="credits-label-pkg">Créditos</div>
+                        <div class="price-total">R$ 70,00</div>
+                        <div class="price-unit">R$ 7,00/crédito</div>
+                        <button class="buy-btn">Comprar</button>
+                    </div>
+
+                    <div class="package-card" data-credits="20" data-price="130.00">
+                        <div class="credits-amount">20</div>
+                        <div class="credits-label-pkg">Créditos</div>
+                        <div class="price-total">R$ 130,00</div>
+                        <div class="price-unit">R$ 6,50/crédito</div>
+                        <button class="buy-btn">Comprar</button>
+                    </div>
+
+                    <div class="package-card" data-credits="50" data-price="300.00">
+                        <div class="credits-amount">50</div>
+                        <div class="credits-label-pkg">Créditos</div>
+                        <div class="price-total">R$ 300,00</div>
+                        <div class="price-unit">R$ 6,00/crédito</div>
+                        <button class="buy-btn">Comprar</button>
+                    </div>
+
+                    <div class="package-card" data-credits="100" data-price="550.00">
+                        <div class="credits-amount">100</div>
+                        <div class="credits-label-pkg">Créditos</div>
+                        <div class="price-total">R$ 550,00</div>
+                        <div class="price-unit">R$ 5,50/crédito</div>
+                        <button class="buy-btn">Comprar</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gerar PIN Page -->
+            <div id="gerar-page" class="page">
+                <div class="header">
+                    <h1>Gerar PIN</h1>
+                    <p>Crie PINs de acesso para seus clientes</p>
+                </div>
+
+                <div class="card" style="max-width: 600px;">
+                    <form id="form-generate-pin">
+                        <div class="form-group">
+                            <label>Duração do PIN</label>
+                            <select id="pin-duration" required>
+                                <option value="1">1 Mês (1 crédito)</option>
+                                <option value="2">2 Meses (2 créditos)</option>
+                                <option value="3">3 Meses (3 créditos)</option>
+                                <option value="6">6 Meses (6 créditos)</option>
+                                <option value="12">12 Meses (12 créditos)</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Nome do Cliente (opcional)</label>
+                            <input type="text" id="client-name" placeholder="Para identificação">
+                        </div>
+
+                        <button type="submit" id="generate-btn">Gerar PIN</button>
+                    </form>
+
+                    <div id="pin-result" class="message success" style="margin-top: 20px;">
+                        <h3>PIN Gerado com Sucesso!</h3>
+                        <p style="font-size: 24px; font-weight: bold; margin: 10px 0; color: #ffd700;">
+                            <span id="generated-pin"></span>
+                        </p>
+                        <p style="font-size: 14px;">
+                            Validade: <span id="pin-expiry"></span>
+                        </p>
+                        <button class="copy-btn" id="copy-pin-btn">Copiar PIN</button>
+                    </div>
+                </div>
+
+                <div class="header" style="margin-top: 40px;">
+                    <h2>Últimos PINs Gerados</h2>
+                </div>
+
+                <table id="pins-table">
+                    <thead>
+                        <tr>
+                            <th>PIN</th>
+                            <th>Cliente</th>
+                            <th>Duração</th>
+                            <th>Data Criação</th>
+                            <th>Validade</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pins-tbody">
+                        <tr>
+                            <td colspan="6" style="text-align: center; color: #00ff00;">Nenhum PIN gerado ainda</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Clientes Ativos Page -->
+            <div id="clientes-page" class="page">
+                <div class="header">
+                    <h1>Clientes Ativos</h1>
+                    <p>Gerenciar todos os PINs</p>
+                </div>
+
+                <table id="clientes-table">
+                    <thead>
+                        <tr>
+                            <th>PIN</th>
+                            <th>Cliente</th>
+                            <th>Plano</th>
+                            <th>Expira em</th>
+                            <th>Status</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="clientes-tbody">
+                        <tr>
+                            <td colspan="6" style="text-align: center; color: #00ff00;">Nenhum cliente ativo</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Pagamento -->
+    <div id="payment-modal" class="modal">
+        <div class="modal-content">
+            <button class="close-modal" id="close-modal-btn">✕</button>
+            <h2 style="color: #ffd700; margin-bottom: 20px;">Finalizar Compra</h2>
+
+            <div class="pix-info">
+                <strong style="color: #ffd700;">Dados para Pagamento PIX:</strong>
+                <div class="pix-key">gabrielcardoso.trc@gmail.com</div>
+                <div style="color: #00ff00; font-size: 14px;">Banco: Neon</div>
+                <div style="color: #00ff00; font-size: 14px; margin-top: 10px;">
+                    Valor: R$ <span id="modal-price">0,00</span><br>
+                    Créditos: <span id="modal-credits">0</span>
+                </div>
+                <button class="copy-btn" id="copy-pix-btn">📋 Copiar Chave PIX</button>
+            </div>
+
+            <form id="form-payment">
+                <div class="form-group">
+                    <label>Nome Completo (igual ao comprovante)</label>
+                    <input type="text" id="buyer-name" required>
+                </div>
+
+                <div class="form-group">
+                    <label>CPF</label>
+                    <input type="text" id="buyer-cpf" placeholder="000.000.000-00" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Comprovante de Pagamento</label>
+                    <div class="file-upload" id="file-upload-area">
+                        <div id="file-label" style="color: #00ff00;">📄 Clique para selecionar o comprovante</div>
+                        <input type="file" id="file-input" accept="image/*" required>
+                    </div>
+                </div>
+
+                <button type="submit" id="payment-btn">Enviar Comprovante</button>
+            </form>
+
+            <div id="payment-success" class="approval-message" style="display: none;">
+                <h3>✅ Crédito Liberado!</h3>
+                <p>Aguardando aprovação em confirmação</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://qtxdxamzfgidlpokoxci.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF0eGR4YW16ZmdpZGxwb2tveGNpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjkxMDA4MDIsImV4cCI6MjA4NDY3NjgwMn0.AbrqLecxFhFOLJQLylNpDqR3PkORJkhUrsxLzdL4gWw';
+        
+        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        let currentUser = null;
+        let revendedorData = null;
+        let selectedCredits = 0;
+        let selectedPrice = 0;
+        let refreshInterval = null;
+
+        async function init() {
+            const { data: { session } } = await supabaseClient.auth.getSession();
+
+            if (session) {
+                currentUser = session.user;
+                await loadDashboard();
+                await loadRevendedorData();
+await loadStats();
+await loadPins();
+await loadClientes();
+
+            } else {
+                showLoginScreen();
+            }
+
+            setupEventListeners();
+        }
+
+
+
+        function setupEventListeners() {
+            document.getElementById('tab-login').addEventListener('click', () => switchTab('login'));
+            document.getElementById('tab-register').addEventListener('click', () => switchTab('register'));
+            document.getElementById('form-login').addEventListener('submit', handleLogin);
+            document.getElementById('form-register').addEventListener('submit', handleRegister);
+            document.getElementById('form-generate-pin').addEventListener('submit', generatePin);
+            document.getElementById('form-payment').addEventListener('submit', handlePayment);
+
+            document.querySelectorAll('.menu-item:not(.logout)').forEach(item => {
+                item.addEventListener('click', function() {
+                    navigateTo(this.getAttribute('data-page'));
+                });
+            });
+
+            document.querySelectorAll('[data-nav]').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    navigateTo(this.getAttribute('data-nav'));
+                });
+            });
+
+            document.getElementById('logout-btn').addEventListener('click', logout);
+
+            document.querySelectorAll('.package-card').forEach(card => {
+                card.addEventListener('click', function() {
+                    selectPackage(
+                        parseInt(this.getAttribute('data-credits')),
+                        parseFloat(this.getAttribute('data-price'))
+                    );
+                });
+            });
+
+            document.getElementById('close-modal-btn').addEventListener('click', closeModal);
+            document.getElementById('copy-pix-btn').addEventListener('click', copyPixKey);
+            document.getElementById('copy-pin-btn').addEventListener('click', copyPin);
+
+            document.getElementById('file-upload-area').addEventListener('click', () => {
+                document.getElementById('file-input').click();
+            });
+
+            document.getElementById('file-input').addEventListener('change', updateFileName);
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.form-content').forEach(f => f.classList.remove('active'));
+
+            if (tab === 'login') {
+                document.getElementById('tab-login').classList.add('active');
+                document.getElementById('login-form').classList.add('active');
+            } else {
+                document.getElementById('tab-register').classList.add('active');
+                document.getElementById('register-form').classList.add('active');
+            }
+            hideMessage();
+        }
+
+       function showMessage(msg, type) {
+    const messageDiv = document.getElementById('message');
+    if (!messageDiv) {
+        alert(msg);
+        return;
+    }
+    
+    messageDiv.textContent = msg;
+    messageDiv.className = 'message ' + type;
+    messageDiv.style.display = 'block';
+    
+    setTimeout(() => {
+        messageDiv.style.display = 'none';
+    }, 5000);
+}
+
+
+        function hideMessage() {
+            document.getElementById('message').style.display = 'none';
+        }
+
+        function showLoginScreen() {
+            document.getElementById('login-screen').classList.remove('hidden');
+            document.getElementById('dashboard-screen').classList.remove('active');
+            if (refreshInterval) {
+                clearInterval(refreshInterval);
+                refreshInterval = null;
+            }
+        }
+
+async function loadDashboard() {
+    document.getElementById('login-screen').classList.add('hidden');
+    document.getElementById('dashboard-screen').classList.add('active');
+
+    await loadRevendedorData();
+    await loadStats();
+    await loadPins();
+    await loadClientes();
+
+    // ✅ ADICIONE ESTAS LINHAS:
+    // Verificar rejeições após 2 segundos
+    setTimeout(() => {
+        verificarPedidosRejeitados();
+    }, 2000);
+
+    // Verificar a cada 15 segundos
+    if (!window.intervalRejeicao) {
+        window.intervalRejeicao = setInterval(() => {
+            verificarPedidosRejeitados();
+        }, 15000);
+    }
+}
+
+
+        async function loadRevendedorData() {
+            const { data, error } = await supabaseClient
+                .from('revendedores')
+                .select('*')
+                .eq('user_id', currentUser.id)
+                .single();
+
+            if (data) {
+                revendedorData = data;
+                document.getElementById('user-name').textContent = data.nome;
+                document.getElementById('sidebar-credits').textContent = data.creditos;
+                document.getElementById('total-credits').textContent = data.creditos;
+            }
+        }
+
+        async function loadStats() {
+            if (!revendedorData) return;
+
+            const { count: totalPins } = await supabaseClient
+                .from('pins_gerados')
+                .select('*', { count: 'exact' })
+                .eq('revendedor_id', revendedorData.id);
+
+            document.getElementById('total-pins').textContent = totalPins || 0;
+
+            const now = new Date().toISOString();
+            const { count: activePins } = await supabaseClient
+                .from('pins_gerados')
+                .select('*', { count: 'exact' })
+                .eq('revendedor_id', revendedorData.id)
+                .eq('status', 'ativo')
+                .gt('data_expiracao', now);
+
+            document.getElementById('active-pins').textContent = activePins || 0;
+
+            const { count: inactivePins } = await supabaseClient
+                .from('pins_gerados')
+                .select('*', { count: 'exact' })
+                .eq('revendedor_id', revendedorData.id)
+                .eq('status', 'inativo');
+
+            document.getElementById('inactive-pins').textContent = inactivePins || 0;
+        }
+
+        async function loadPins() {
+            if (!revendedorData) return;
+
+            const { data: pins } = await supabaseClient
+                .from('pins_gerados')
+                .select('*')
+                .eq('revendedor_id', revendedorData.id)
+                .order('created_at', { ascending: false })
+                .limit(10);
+
+            const tbody = document.getElementById('pins-tbody');
+
+            if (pins && pins.length > 0) {
+                tbody.innerHTML = pins.map(pin => {
+                    const now = new Date();
+                    const expiry = new Date(pin.data_expiracao);
+                    let status = pin.status;
+                    
+                    if (expiry < now) {
+                        status = 'expirado';
+                    }
+                    
+                    return `
+                        <tr>
+                            <td><strong style="color: #ffd700;">${pin.pin}</strong></td>
+                            <td>${pin.nome_cliente || '-'}</td>
+                            <td>${pin.duracao_meses} mês(es)</td>
+                            <td>${new Date(pin.created_at).toLocaleDateString('pt-BR')}</td>
+                            <td>${expiry.toLocaleDateString('pt-BR')}</td>
+                            <td><span class="status-badge status-${status}">${status.toUpperCase()}</span></td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+        }
+
+   async function loadClientes() {
+    console.log('🔄 loadClientes - INICIANDO');
+    
+    if (!revendedorData) {
+        console.log('❌ revendedorData não existe ainda');
+        return;
+    }
+
+    console.log('📊 Buscando clientes do revendedor:', revendedorData.id);
+
+    const { data: clientes, error } = await supabaseClient
+        .from('pins_gerados')
+        .select('*')
+        .eq('revendedor_id', revendedorData.id)
+        .order('data_expiracao', { ascending: true });
+
+    if (error) {
+        console.error('❌ Erro ao buscar clientes:', error);
+        return;
+    }
+
+    console.log('✅ Clientes recebidos do Supabase:', clientes.length);
+    console.log('📋 Dados dos clientes:', clientes);
+
+    const tbody = document.getElementById('clientes-tbody');
+
+    if (clientes && clientes.length > 0) {
+        tbody.innerHTML = clientes.map(cliente => {
+            const now = new Date();
+            const expiry = new Date(cliente.data_expiracao);
+            const diasRestantes = Math.ceil((expiry - now) / (1000 * 60 * 60 * 24));
+            
+            let status = cliente.status;
+            if (expiry < now) {
+                status = 'expirado';
+            }
+            
+            console.log(`PIN ${cliente.pin}: status=${status}, expira=${expiry.toLocaleDateString('pt-BR')}, dias=${diasRestantes}, duração=${cliente.duracao_meses} meses`);
+            
+            return `
+                <tr>
+                    <td><strong style="color: #ffd700;">${cliente.pin}</strong></td>
+                    <td>${cliente.nome_cliente || 'Sem nome'}</td>
+                    <td>${cliente.duracao_meses} mês(es)</td>
+                    <td>${diasRestantes > 0 ? diasRestantes + ' dias' : 'Expirado'}</td>
+                    <td><span class="status-badge status-${status}">${status.toUpperCase()}</span></td>
+                    <td>
+                        ${cliente.status === 'ativo' && expiry > now ? `
+                            <button class="action-btn-small danger" onclick="togglePinStatus('${cliente.id}', '${cliente.pin}', 'inativo')">Desativar</button>
+                        ` : cliente.status === 'inativo' ? `
+                            <button class="action-btn-small success" onclick="togglePinStatus('${cliente.id}', '${cliente.pin}', 'ativo')">Ativar</button>
+                        ` : ''}
+                        <button class="action-btn-small" onclick="renovarPin('${cliente.id}', '${cliente.pin}')">Renovar</button>
+                        <button class="action-btn-small danger" onclick="excluirPin('${cliente.id}', '${cliente.pin}')">Excluir</button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+        
+        console.log('✅ Tabela de clientes atualizada!');
+    } else {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: #00ff00;">Nenhum PIN cadastrado</td></tr>';
+        console.log('⚠️ Nenhum cliente encontrado');
+    }
+    
+    console.log('🏁 loadClientes - FINALIZADO');
+}
+
+
+async function togglePinStatus(pinId, pinCode, acao) {
+    console.log('🔄 TOGGLE STATUS');
+    console.log('PIN ID:', pinId);
+    console.log('PIN Code:', pinCode);
+    console.log('Ação:', acao);
+
+    // A ação JÁ vem como 'inativo' ou 'ativo' (novo status desejado)
+const novoStatus = acao; // já vem 'ativo' ou 'inativo' do botão
+
+    console.log('Novo status:', novoStatus);
+
+    try {
+        // 1. Atualizar no Supabase
+        console.log('💾 Atualizando Supabase...');
+        const { data: updatedData, error: supaError } = await supabaseClient
+            .from('pins_gerados')
+            .update({ status: novoStatus })
+            .eq('id', pinId)
+            .select();
+
+        if (supaError) {
+            console.error('❌ Erro Supabase:', supaError);
+            throw supaError;
+        }
+        console.log('✅ Supabase atualizado:', updatedData);
+
+        // 2. Atualizar no Firebase
+        console.log('🔥 Atualizando Firebase...');
+        const firestoreUrl = `https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${pinCode}?updateMask.fieldPaths=isActive&key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`;
+
+        const response = await fetch(firestoreUrl, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                fields: {
+                    isActive: { booleanValue: novoStatus === 'ativo' }
+                }
+            })
+        });
+
+        if (!response.ok) {
+            console.error('❌ Erro Firebase:', await response.text());
+        } else {
+            console.log('✅ Firebase atualizado');
+        }
+
+        alert(`✅ PIN ${pinCode} ${acao === 'ativar' ? 'ativado' : 'desativado'} com sucesso!`);
+
+        // 3. Recarregar dados
+        console.log('🔄 Recarregando interface...');
+        await loadRevendedorData();
+        await loadStats();
+        await loadPins();
+        await loadClientes();
+        console.log('✅ Interface atualizada!');
+
+    } catch (error) {
+        alert('❌ Erro: ' + error.message);
+        console.error('❌ ERRO COMPLETO:', error);
+    }
+}
+
+
+
+    async function renovarPin(pinId, pinCode) {
+    const meses = prompt('Quantos meses deseja renovar?', '1');
+    if (!meses) return;
+
+    const duration = parseInt(meses);
+
+    if (isNaN(duration) || duration <= 0) {
+        alert('Por favor, digite um número válido de meses.');
+        return;
+    }
+
+    if (revendedorData.creditos < duration) {
+        alert(`Créditos insuficientes! Você tem ${revendedorData.creditos} crédito(s) e precisa de ${duration}.`);
+        return;
+    }
+
+    try {
+        console.log('🔄 RENOVAÇÃO INICIADA');
+        console.log('PIN ID:', pinId);
+        console.log('PIN Code:', pinCode);
+        console.log('Meses:', duration);
+
+        // 1. Buscar dados atuais do PIN
+        const { data: pin, error: fetchError } = await supabaseClient
+            .from('pins_gerados')
+            .select('*')
+            .eq('id', pinId)
+            .single();
+
+        if (fetchError) {
+            console.error('❌ Erro ao buscar PIN:', fetchError);
+            throw fetchError;
+        }
+
+        console.log('📋 PIN atual:', pin);
+
+        // 2. Calcular nova data de expiração
+        const hoje = new Date();
+        const dataExpiracao = new Date(pin.data_expiracao);
+        const dataBase = dataExpiracao > hoje ? dataExpiracao : hoje;
+        dataBase.setMonth(dataBase.getMonth() + duration);
+        const novaExpiracao = dataBase.toISOString();
+
+        // 3. Calcular nova duração total
+        const novaDuracao = pin.duracao_meses + duration;
+
+        console.log('📅 Data antiga:', pin.data_expiracao);
+        console.log('📅 Nova data:', novaExpiracao);
+        console.log('📊 Duração antiga:', pin.duracao_meses);
+        console.log('📊 Nova duração:', novaDuracao);
+
+        // 4. Atualizar no Supabase PRIMEIRO
+        console.log('💾 Atualizando Supabase...');
+        const { data: updatedData, error: updateError } = await supabaseClient
+            .from('pins_gerados')
+            .update({ 
+                data_expiracao: novaExpiracao,
+                duracao_meses: novaDuracao,
+                status: 'ativo'
+            })
+            .eq('id', pinId)
+            .select();
+
+        if (updateError) {
+            console.error('❌ Erro ao atualizar Supabase:', updateError);
+            throw updateError;
+        }
+
+        console.log('✅ Supabase atualizado:', updatedData);
+
+        // 5. Atualizar no Firebase
+        console.log('🔥 Atualizando Firebase...');
+        const firestoreUrl = `https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${pinCode}?updateMask.fieldPaths=expirationDate&updateMask.fieldPaths=isActive&key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`;
+
+        const firebaseResponse = await fetch(firestoreUrl, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                fields: {
+                    expirationDate: { timestampValue: novaExpiracao },
+                    isActive: { booleanValue: true }
+                }
+            })
+        });
+
+        if (!firebaseResponse.ok) {
+            const errorText = await firebaseResponse.text();
+            console.error('❌ Erro Firebase:', errorText);
+        } else {
+            console.log('✅ Firebase atualizado');
+        }
+
+        // 6. Debitar créditos
+        console.log('💰 Debitando créditos...');
+        const { error: debitError } = await supabaseClient
+            .from('revendedores')
+            .update({ creditos: revendedorData.creditos - duration })
+            .eq('id', revendedorData.id);
+
+        if (debitError) {
+            console.error('❌ Erro ao debitar:', debitError);
+            throw debitError;
+        }
+
+        console.log('✅ Créditos debitados');
+
+        alert(`✅ PIN ${pinCode} renovado com sucesso!\n\n📅 Nova validade: ${dataBase.toLocaleDateString('pt-BR')}\n📊 Duração total: ${novaDuracao} mês(es)`);
+
+        // 7. Recarregar dados
+        console.log('🔄 Recarregando interface...');
+        await loadRevendedorData();
+        await loadStats();
+        await loadPins();
+        await loadClientes();
+        console.log('✅ Interface atualizada!');
+
+    } catch (error) {
+        alert('❌ Erro ao renovar PIN: ' + error.message);
+        console.error('❌ ERRO COMPLETO:', error);
+    }
+}
+
+
+ async function excluirPin(pinId, pinCode) {
+    if (!confirm(`Tem certeza que deseja excluir o PIN ${pinCode}?`)) return;
+
+    try {
+        console.log('🗑️ EXCLUINDO PIN');
+        console.log('PIN ID:', pinId);
+        console.log('PIN Code:', pinCode);
+
+        // 1. Excluir do Supabase PRIMEIRO
+        console.log('💾 Excluindo do Supabase...');
+        const { error: supaError } = await supabaseClient
+            .from('pins_gerados')
+            .delete()
+            .eq('id', pinId);
+
+        if (supaError) {
+            console.error('❌ Erro Supabase:', supaError);
+            throw supaError;
+        }
+        console.log('✅ Supabase: PIN excluído');
+
+        // 2. Excluir do Firebase
+        console.log('🔥 Excluindo do Firebase...');
+        const firestoreUrl = `https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${pinCode}?key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`;
+
+        const response = await fetch(firestoreUrl, { method: 'DELETE' });
+
+        if (!response.ok) {
+            console.error('❌ Erro Firebase:', await response.text());
+        } else {
+            console.log('✅ Firebase: PIN excluído');
+        }
+
+        alert(`✅ PIN ${pinCode} excluído com sucesso!`);
+
+        // 3. Recarregar dados
+        console.log('🔄 Recarregando interface...');
+        await loadRevendedorData();
+        await loadStats();
+        await loadPins();
+        await loadClientes();
+        console.log('✅ Interface atualizada!');
+
+    } catch (error) {
+        alert('❌ Erro ao excluir PIN: ' + error.message);
+        console.error('❌ ERRO COMPLETO:', error);
+    }
+}
+
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const btn = document.getElementById('login-btn');
+            btn.disabled = true;
+            btn.textContent = 'Entrando...';
+
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+
+            try {
+                const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+                if (error) throw error;
+
+                currentUser = data.user;
+                await loadDashboard();
+                await loadRevendedorData();
+await loadStats();
+await loadPins();
+await loadClientes();
+
+            } catch (error) {
+                showMessage('Erro: ' + error.message, 'error');
+                btn.disabled = false;
+                btn.textContent = 'Entrar';
+            }
+        }
+
+async function handleRegister(event) {
+    event.preventDefault();
+    
+    console.log('📝 handleRegister chamado');
+    
+    const nome = document.getElementById('register-name').value.trim();
+    const email = document.getElementById('register-email').value.trim();
+    const whatsapp = document.getElementById('register-phone').value.trim();
+    const senha = document.getElementById('register-password').value;
+    const confirmarSenha = document.getElementById('register-confirm').value;
+
+    console.log('Valores capturados:', { nome, email, whatsapp, senhaLength: senha.length });
+
+    // Validações
+    if (!nome || !email || !whatsapp || !senha || !confirmarSenha) {
+        alert('❌ Preencha todos os campos!');
+        return;
+    }
+
+    if (senha !== confirmarSenha) {
+        alert('❌ As senhas não coincidem!');
+        return;
+    }
+
+    if (senha.length < 6) {
+        alert('❌ A senha deve ter no mínimo 6 caracteres!');
+        return;
+    }
+
+    const btnCriarConta = document.getElementById('btn-criar-conta');
+    const textoOriginal = btnCriarConta.textContent;
+    btnCriarConta.disabled = true;
+    btnCriarConta.textContent = 'Criando conta...';
+
+    try {
+        console.log('📝 Iniciando cadastro no Supabase...');
+
+        // 1. Criar usuário no Supabase Auth
+        const { data: authData, error: authError } = await supabaseClient.auth.signUp({
+            email: email,
+            password: senha,
+            options: {
+                data: {
+                    nome: nome,
+                    whatsapp: whatsapp
+                }
+            }
+        });
+
+        if (authError) throw authError;
+
+        console.log('✅ Usuário criado no Auth:', authData.user.id);
+
+        // 2. Aguardar um pouco antes de inserir no banco
+        await new Promise(resolve => setTimeout(resolve, 500));
+
+        // 3. Criar registro na tabela revendedores
+        btnCriarConta.textContent = 'Salvando dados...';
+        console.log('💾 Criando revendedor no banco...');
+
+        const { data: revendedorData, error: dbError } = await supabaseClient
+            .from('revendedores')
+            .insert([{
+                user_id: authData.user.id,
+                nome: nome,
+                email: email,
+                whatsapp: whatsapp,
+                creditos: 0
+            }])
+            .select()
+            .single();
+
+        if (dbError) {
+            console.error('❌ Erro ao criar revendedor:', dbError);
+            
+            // Mesmo com erro, tenta fazer login
+            console.log('⚠️ Tentando fazer login mesmo com erro no banco...');
+        } else {
+            console.log('✅ Revendedor criado no banco:', revendedorData);
+        }
+
+        // 4. Fazer login automático (sempre tenta, mesmo se deu erro acima)
+        btnCriarConta.textContent = 'Fazendo login...';
+        console.log('🔐 Tentando login automático...');
+        
+        await new Promise(resolve => setTimeout(resolve, 500));
+
+        const { data: loginData, error: loginError } = await supabaseClient.auth.signInWithPassword({
+            email: email,
+            password: senha
+        });
+
+        if (loginError) {
+            console.warn('⚠️ Erro no login:', loginError.message);
+            
+            // Se email não confirmado ou qualquer erro, força acesso
+            if (loginError.message.includes('Email not confirmed') || 
+                loginError.message.includes('Invalid login')) {
+                console.log('⚠️ Forçando acesso ao painel...');
+                currentUser = authData.user;
+                alert('✅ Conta criada! Entrando no painel...');
+                
+                btnCriarConta.textContent = 'Entrando...';
+                setTimeout(() => {
+                    loadDashboard();
+                }, 500);
+                return;
+            }
+        }
+
+        // Login bem-sucedido
+        currentUser = loginData.user;
+        console.log('✅ Login automático realizado!');
+        
+        alert('✅ Conta criada com sucesso! Entrando...');
+        
+        btnCriarConta.textContent = 'Entrando...';
+        
+        // 5. Redirecionar para dashboard
+        setTimeout(() => {
+            loadDashboard();
+        }, 500);
+
+    } catch (error) {
+        console.error('❌ Erro completo:', error);
+        
+        btnCriarConta.disabled = false;
+        btnCriarConta.textContent = textoOriginal;
+        
+        // Se o usuário já foi criado mas deu erro depois, tenta login
+        if (error.message.includes('Failed to fetch') || 
+            error.message.includes('duplicate key') ||
+            error.message.includes('User already registered')) {
+            
+            console.log('⚠️ Usuário pode já existir, tentando login...');
+            
+            try {
+                const { data: loginData, error: loginError } = await supabaseClient.auth.signInWithPassword({
+                    email: email,
+                    password: senha
+                });
+                
+                if (!loginError && loginData.user) {
+                    currentUser = loginData.user;
+                    alert('✅ Login realizado! Entrando...');
+                    setTimeout(() => {
+                        loadDashboard();
+                    }, 500);
+                    return;
+                }
+            } catch (loginErr) {
+                console.error('❌ Erro no login de recuperação:', loginErr);
+            }
+        }
+        
+        alert('❌ Erro ao criar conta: ' + error.message + '\n\nTente fazer login se a conta já foi criada.');
+    }
+}
+
+
+
+
+        async function logout() {
+            if (refreshInterval) {
+                clearInterval(refreshInterval);
+                refreshInterval = null;
+            }
+            await supabaseClient.auth.signOut();
+            currentUser = null;
+            revendedorData = null;
+            showLoginScreen();
+        }
+
+        function navigateTo(pageId) {
+            document.querySelectorAll('.menu-item').forEach(item => item.classList.remove('active'));
+            document.querySelector(`[data-page="${pageId}"]`).classList.add('active');
+
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+        }
+
+        function selectPackage(credits, price) {
+            selectedCredits = credits;
+            selectedPrice = price;
+
+            document.getElementById('modal-credits').textContent = credits;
+            document.getElementById('modal-price').textContent = price.toFixed(2);
+            document.getElementById('payment-modal').classList.add('active');
+        }
+
+     function closeModal() {
+    document.getElementById('payment-modal').classList.remove('active');
+    document.getElementById('payment-success').style.display = 'none';
+    
+    // Limpar formulário
+    document.getElementById('buyer-name').value = '';
+    document.getElementById('buyer-cpf').value = '';
+    document.getElementById('file-input').value = '';
+    document.getElementById('file-label').textContent = '📎 Selecionar arquivo';
+    
+    // Reabilitar botão
+    const btn = document.getElementById('payment-btn');
+    btn.disabled = false;
+    btn.textContent = 'Enviar Comprovante';
+}
+
+
+        function copyPixKey() {
+            navigator.clipboard.writeText('gabrielcardoso.trc@gmail.com');
+            alert('Chave PIX copiada!');
+        }
+
+        function updateFileName() {
+            const input = document.getElementById('file-input');
+            const label = document.getElementById('file-label');
+            if (input.files.length > 0) {
+                label.textContent = '✅ ' + input.files[0].name;
+            }
+        }
+
+   async function handlePayment(e) {
+    e.preventDefault();
+
+    const btn = document.getElementById('payment-btn');
+    btn.disabled = true;
+    btn.textContent = 'Enviando...';
+
+    const name = document.getElementById('buyer-name').value;
+    const cpf = document.getElementById('buyer-cpf').value;
+    const fileInput = document.getElementById('file-input');
+    const file = fileInput.files[0];
+
+    try {
+        const fileName = `${Date.now()}_${file.name}`;
+        const { error: uploadError } = await supabaseClient.storage
+            .from('comprovantes')
+            .upload(fileName, file);
+
+        if (uploadError) throw uploadError;
+
+        // Adicionar créditos imediatamente
+        const novosCreditos = revendedorData.creditos + selectedCredits;
+        
+        const { error: creditoError } = await supabaseClient
+            .from('revendedores')
+            .update({ creditos: novosCreditos })
+            .eq('id', revendedorData.id);
+
+        if (creditoError) throw creditoError;
+
+        // Registrar pedido
+        const { error: pedidoError } = await supabaseClient
+            .from('pedidos')
+            .insert([{
+                revendedor_id: revendedorData.id,
+                nome_pagador: name,
+                cpf_pagador: cpf,
+                creditos: selectedCredits,
+                valor: selectedPrice,
+                comprovante_url: fileName,
+                status: 'pendente'
+            }]);
+
+        if (pedidoError) throw pedidoError;
+
+        // Mostrar mensagem de sucesso
+        document.getElementById('payment-success').style.display = 'block';
+
+        // Recarregar dados
+        await loadRevendedorData();
+        await loadStats();
+        await loadPins();
+        await loadClientes();
+
+        // ✅ AUTO-FECHAR APÓS 3 SEGUNDOS
+        setTimeout(() => {
+            document.getElementById('payment-success').style.display = 'none';
+            document.getElementById('payment-modal').classList.remove('active');
+            
+            // Limpar formulário
+            document.getElementById('buyer-name').value = '';
+            document.getElementById('buyer-cpf').value = '';
+            document.getElementById('file-input').value = '';
+            document.getElementById('file-label').textContent = '📎 Selecionar arquivo';
+            
+            // Reabilitar botão
+            btn.disabled = false;
+            btn.textContent = 'Enviar Comprovante';
+        }, 2000); // Fecha após 2 segundos
+
+    } catch (error) {
+        alert('Erro: ' + error.message);
+        btn.disabled = false;
+        btn.textContent = 'Enviar Comprovante';
+    }
+}
+
+// Mostrar modal de rejeição
+function mostrarModalRejeicao(pedido) {
+    const motivo = pedido.observacoes || 'Comprovante inválido ou suspeito de fraude';
+    const dataRejeicao = new Date(pedido.rejeitado_em).toLocaleString('pt-BR');
+
+    document.getElementById('rej-creditos').textContent = pedido.creditos;
+    document.getElementById('rej-valor').textContent = parseFloat(pedido.valor).toFixed(2);
+    document.getElementById('rej-data').textContent = dataRejeicao;
+    document.getElementById('rej-motivo').textContent = motivo;
+
+    const modal = document.getElementById('modal-rejeicao');
+    modal.style.display = 'flex';
+}
+
+// Fechar modal de rejeição
+function fecharModalRejeicao() {
+    document.getElementById('modal-rejeicao').style.display = 'none';
+}
+
+async function verificarPedidosRejeitados() {
+    if (!revendedorData) return;
+
+    try {
+        const { data: pedidosRejeitados, error } = await supabaseClient
+            .from('pedidos')
+            .select('*')
+            .eq('revendedor_id', revendedorData.id)
+            .eq('status', 'rejeitado')
+            .or('notificado.is.null,notificado.eq.false')
+            .order('created_at', { ascending: false });
+
+        if (error) throw error;
+
+        if (pedidosRejeitados && pedidosRejeitados.length > 0) {
+            const pedido = pedidosRejeitados[0];
+            mostrarModalRejeicao(pedido);
+
+            await supabaseClient
+                .from('pedidos')
+                .update({ notificado: true })
+                .eq('id', pedido.id);
+        }
+    } catch (error) {
+        console.error('Erro ao verificar rejeições:', error);
+    }
+}
+
+
+async function verificarPedidosRejeitados() {
+    console.log('🔍 Verificando pedidos rejeitados...');
+    
+    if (!revendedorData) {
+        console.log('❌ revendedorData não existe ainda');
+        return;
+    }
+
+    console.log('Revendedor ID:', revendedorData.id);
+
+    try {
+        const { data: pedidosRejeitados, error } = await supabaseClient
+            .from('pedidos')
+            .select('*')
+            .eq('revendedor_id', revendedorData.id)
+            .eq('status', 'rejeitado')
+            .or('notificado.is.null,notificado.eq.false')
+            .order('rejeitado_em', { ascending: false });
+
+        if (error) {
+            console.error('❌ Erro ao buscar pedidos:', error);
+            throw error;
+        }
+
+        console.log('📋 Pedidos rejeitados encontrados:', pedidosRejeitados?.length || 0);
+        console.log('Dados completos:', pedidosRejeitados);
+
+        if (pedidosRejeitados && pedidosRejeitados.length > 0) {
+            const pedido = pedidosRejeitados[0];
+            
+            console.log('✅ Mostrando modal para pedido:', pedido.id);
+            console.log('Motivo:', pedido.observacoes);
+            
+            // Mostrar modal
+            mostrarModalRejeicao(pedido);
+
+            // Marcar como notificado
+            const { error: updateError } = await supabaseClient
+                .from('pedidos')
+                .update({ notificado: true })
+                .eq('id', pedido.id);
+
+            if (updateError) {
+                console.error('Erro ao marcar como notificado:', updateError);
+            } else {
+                console.log('✅ Marcado como notificado');
+            }
+        } else {
+            console.log('ℹ️ Nenhum pedido rejeitado pendente de notificação');
+        }
+    } catch (error) {
+        console.error('❌ Erro completo:', error);
+    }
+}
+
+
+// Verificar a cada 15 segundos
+setInterval(verificarPedidosRejeitados, 15000);
+
+// Mostrar notificação de rejeição
+function mostrarNotificacaoRejeicao(pedido) {
+    const motivo = pedido.observacoes || 'Comprovante inválido';
+    const dataRejeicao = new Date(pedido.rejeitado_em).toLocaleString('pt-BR');
+
+    alert(
+        `⚠️ PEDIDO REJEITADO\n\n` +
+        `📋 Detalhes:\n` +
+        `• Créditos: ${pedido.creditos}\n` +
+        `• Valor: R$ ${parseFloat(pedido.valor).toFixed(2)}\n` +
+        `• Data: ${dataRejeicao}\n\n` +
+        `❌ Motivo da Rejeição:\n${motivo}\n\n` +
+        `💡 Entre em contato com o suporte para mais informações.`
+    );
+}
+
+// Iniciar verificação automática a cada 10 segundos
+setInterval(async () => {
+    await verificarPedidosRejeitados();
+}, 10000); // 10 segundos
+
+// Verificar imediatamente ao carregar o dashboard
+window.addEventListener('load', () => {
+    setTimeout(() => {
+        verificarPedidosRejeitados();
+    }, 2000);
+});
+
+
+        async function generatePin(e) {
+            e.preventDefault();
+            
+            const btn = document.getElementById('generate-btn');
+            btn.disabled = true;
+            btn.textContent = 'Gerando...';
+            
+            const duration = parseInt(document.getElementById('pin-duration').value);
+            const clientName = document.getElementById('client-name').value;
+            
+            if (revendedorData.creditos < duration) {
+                alert('Créditos insuficientes! Você precisa de ' + duration + ' créditos.');
+                btn.disabled = false;
+                btn.textContent = 'Gerar PIN';
+                return;
+            }
+            
+            try {
+                const pin = Math.floor(100000 + Math.random() * 900000).toString();
+                const expiryDate = new Date();
+                expiryDate.setMonth(expiryDate.getMonth() + duration);
+                
+                btn.textContent = 'Registrando no Firebase...';
+                
+                const firestoreUrl = `https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins?documentId=${pin}&key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`;
+                
+                const firebaseResponse = await fetch(firestoreUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        fields: {
+                            expirationDate: { timestampValue: expiryDate.toISOString() },
+                            isActive: { booleanValue: true }
+                        }
+                    })
+                });
+                
+                if (!firebaseResponse.ok) {
+                    const errorData = await firebaseResponse.json();
+                    throw new Error('Erro Firebase: ' + (errorData.error?.message || 'Desconhecido'));
+                }
+                
+                btn.textContent = 'Salvando no banco...';
+                
+                const { error } = await supabaseClient.from('pins_gerados').insert([{
+                    revendedor_id: revendedorData.id,
+                    pin: pin,
+                    nome_cliente: clientName || null,
+                    duracao_meses: duration,
+                    data_expiracao: expiryDate.toISOString(),
+                    status: 'ativo',
+                    firebase_sync: true
+                }]);
+                
+                if (error) throw error;
+                
+                const { error: updateError } = await supabaseClient
+                    .from('revendedores')
+                    .update({ creditos: revendedorData.creditos - duration })
+                    .eq('id', revendedorData.id);
+                
+                if (updateError) throw updateError;
+                
+                document.getElementById('generated-pin').textContent = pin;
+                document.getElementById('pin-expiry').textContent = expiryDate.toLocaleDateString('pt-BR');
+                document.getElementById('pin-result').style.display = 'block';
+                
+                await loadRevendedorData();
+await loadStats();
+await loadPins();
+await loadClientes();
+
+                
+                e.target.reset();
+                
+                alert('✅ PIN gerado e ativado no Firebase com sucesso!');
+                
+            } catch (error) {
+                alert('❌ Erro ao gerar PIN: ' + error.message);
+                console.error('Erro completo:', error);
+            }
+            
+            btn.disabled = false;
+            btn.textContent = 'Gerar PIN';
+        }
+
+        function copyPin() {
+            const pin = document.getElementById('generated-pin').textContent;
+            navigator.clipboard.writeText(pin);
+            alert('PIN copiado!');
+        }
+
+        // Mostrar modal de download
+function mostrarModalDownload() {
+    document.getElementById('modal-download').style.display = 'flex';
+}
+
+// Fechar modal de download
+function fecharModalDownload() {
+    document.getElementById('modal-download').style.display = 'none';
+}
+
+// Copiar código do Downloader
+function copiarCodigo() {
+    navigator.clipboard.writeText('9506875');
+    alert('✅ Código copiado!\n\n9506875\n\nCole no app Downloader da sua TV.');
+}
+
+
+
+        init();
+    </script>
+
+    <!-- Modal de Notificação de Rejeição -->
+<div id="modal-rejeicao" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 9999; justify-content: center; align-items: center;">
+    <div style="background: linear-gradient(135deg, #1a1a1a 0%, #2d0000 100%); padding: 40px; border-radius: 20px; max-width: 550px; width: 90%; border: 3px solid #ff0000; box-shadow: 0 0 60px rgba(255,0,0,0.6); animation: slideDown 0.4s ease-out;">
+        
+        <div style="text-align: center; margin-bottom: 25px;">
+            <div style="font-size: 60px; margin-bottom: 10px;">⚠️</div>
+            <h2 style="color: #ff0000; font-size: 28px; margin: 0; text-shadow: 0 0 10px rgba(255,0,0,0.5);">PEDIDO REJEITADO</h2>
+        </div>
+        
+        <div style="background: rgba(255,0,0,0.1); padding: 20px; border-radius: 12px; margin-bottom: 20px; border-left: 5px solid #ff0000;">
+            <div style="display: grid; gap: 10px;">
+                <p style="color: #ffd700; margin: 0; font-size: 15px;">
+                    <strong style="color: #fff;">💳 Créditos:</strong> 
+                    <span id="rej-creditos" style="color: #ff6b6b; font-weight: bold;"></span>
+                </p>
+                <p style="color: #ffd700; margin: 0; font-size: 15px;">
+                    <strong style="color: #fff;">💰 Valor:</strong> 
+                    R$ <span id="rej-valor" style="color: #ff6b6b; font-weight: bold;"></span>
+                </p>
+                <p style="color: #ffd700; margin: 0; font-size: 15px;">
+                    <strong style="color: #fff;">📅 Data:</strong> 
+                    <span id="rej-data"></span>
+                </p>
+            </div>
+        </div>
+
+        <div style="background: rgba(0,0,0,0.6); padding: 20px; border-radius: 12px; margin-bottom: 25px; border: 1px solid rgba(255,0,0,0.3);">
+            <p style="color: #ff6b6b; font-weight: bold; margin: 0 0 12px 0; font-size: 16px; display: flex; align-items: center; gap: 8px;">
+                <span style="font-size: 20px;">❌</span> Motivo da Rejeição:
+            </p>
+            <p id="rej-motivo" style="color: #fff; font-size: 16px; line-height: 1.6; margin: 0; background: rgba(255,255,255,0.05); padding: 15px; border-radius: 8px;"></p>
+        </div>
+
+        <div style="background: linear-gradient(135deg, rgba(255,215,0,0.15), rgba(255,215,0,0.05)); padding: 18px; border-radius: 12px; margin-bottom: 25px; border-left: 4px solid #ffd700;">
+            <p style="color: #ffd700; font-size: 14px; margin: 0; line-height: 1.5;">
+                <strong style="font-size: 16px;">💡 Próximos Passos:</strong><br>
+                Entre em contato com o suporte e envie um novo comprovante válido para liberar seus créditos.
+            </p>
+        </div>
+
+        <button onclick="fecharModalRejeicao()" style="width: 100%; padding: 16px; background: linear-gradient(135deg, #ffd700, #ffed4e); color: #000; border: none; border-radius: 12px; font-size: 18px; font-weight: bold; cursor: pointer; transition: all 0.3s; box-shadow: 0 4px 15px rgba(255,215,0,0.4);" onmouseover="this.style.transform='scale(1.02)'; this.style.boxShadow='0 6px 20px rgba(255,215,0,0.6)';" onmouseout="this.style.transform='scale(1)'; this.style.boxShadow='0 4px 15px rgba(255,215,0,0.4)';">
+            ✅ Entendi
+        </button>
+    </div>
+</div>
+
+<style>
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-50px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+</style>
+
+<!-- Modal de Download do Aplicativo -->
+<div id="modal-download" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 9999; justify-content: center; align-items: center; overflow-y: auto;">
+    <div style="background: linear-gradient(135deg, #1a1a1a 0%, #0d3d0d 100%); padding: 40px; border-radius: 20px; max-width: 600px; width: 90%; border: 3px solid #00ff00; box-shadow: 0 0 60px rgba(0,255,0,0.6); margin: 20px;">
+        
+        <!-- Cabeçalho -->
+        <div style="text-align: center; margin-bottom: 30px;">
+            <div style="font-size: 80px; margin-bottom: 15px;">📱</div>
+            <h2 style="color: #00ff00; font-size: 32px; margin: 0; text-shadow: 0 0 15px rgba(0,255,0,0.6);">
+                B13L TV
+            </h2>
+            <p style="color: #ffd700; font-size: 16px; margin-top: 10px;">
+                Baixe agora e assista em qualquer lugar!
+            </p>
+        </div>
+
+        <!-- Opção 1: Android Mobile -->
+        <div style="background: rgba(0,255,0,0.1); padding: 25px; border-radius: 15px; margin-bottom: 20px; border: 2px solid rgba(0,255,0,0.3);">
+            <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 15px;">
+                <div style="font-size: 40px;">📱</div>
+                <div>
+                    <h3 style="color: #00ff00; margin: 0; font-size: 20px;">Android Celular</h3>
+                    <p style="color: #fff; margin: 5px 0 0 0; font-size: 14px; opacity: 0.8;">Para smartphone Android</p>
+                </div>
+            </div>
+            <a href="https://aftv.news/9506875" 
+               target="_blank"
+               style="display: block; background: linear-gradient(135deg, #00ff00, #00cc00); color: #000; padding: 15px; border-radius: 10px; text-align: center; font-weight: bold; text-decoration: none; font-size: 16px; transition: all 0.3s; box-shadow: 0 4px 15px rgba(0,255,0,0.4);"
+               onmouseover="this.style.transform='scale(1.02)'; this.style.boxShadow='0 6px 20px rgba(0,255,0,0.6)';"
+               onmouseout="this.style.transform='scale(1)'; this.style.boxShadow='0 4px 15px rgba(0,255,0,0.4)';">
+                📥 Baixar para Celular
+            </a>
+        </div>
+
+        <!-- Opção 2: TV/TV Box -->
+        <div style="background: rgba(255,215,0,0.1); padding: 25px; border-radius: 15px; margin-bottom: 25px; border: 2px solid rgba(255,215,0,0.3);">
+            <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 15px;">
+                <div style="font-size: 40px;">📺</div>
+                <div>
+                    <h3 style="color: #ffd700; margin: 0; font-size: 20px;">Smart TV / TV Box</h3>
+                    <p style="color: #fff; margin: 5px 0 0 0; font-size: 14px; opacity: 0.8;">Instale via Downloader App</p>
+                </div>
+            </div>
+            
+            <div style="background: rgba(0,0,0,0.5); padding: 20px; border-radius: 10px; margin-bottom: 15px;">
+                <p style="color: #ffd700; font-weight: bold; margin: 0 0 10px 0; font-size: 15px;">
+                    📍 Passo a passo:
+                </p>
+                <ol style="color: #fff; margin: 0; padding-left: 20px; line-height: 1.8;">
+                    <li>Baixe o app <strong style="color: #00ff00;">Downloader</strong> na sua TV</li>
+                    <li>Abra o Downloader e digite o código:</li>
+                </ol>
+                
+                <div style="background: #000; padding: 15px; border-radius: 8px; margin: 15px 0; text-align: center; border: 2px dashed #ffd700;">
+                    <p style="color: #ffd700; font-size: 32px; font-weight: bold; margin: 0; font-family: monospace; letter-spacing: 3px;">
+                        9506875
+                    </p>
+                </div>
+                
+                <button onclick="copiarCodigo()" style="width: 100%; padding: 12px; background: #ffd700; color: #000; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 14px; transition: all 0.3s;"
+                        onmouseover="this.style.background='#ffed4e'"
+                        onmouseout="this.style.background='#ffd700'">
+                    📋 Copiar Código
+                </button>
+            </div>
+        </div>
+
+        <!-- Suporte -->
+        <div style="background: linear-gradient(135deg, rgba(37,211,102,0.2), rgba(18,140,126,0.2)); padding: 20px; border-radius: 12px; margin-bottom: 25px; border-left: 4px solid #25D366;">
+            <p style="color: #fff; font-size: 15px; margin: 0 0 12px 0;">
+                <strong style="color: #25D366; font-size: 16px;">💬 Precisa de ajuda?</strong>
+            </p>
+            <a href="https://wa.me/message/PWMMI3VQ4LGLP1" 
+               target="_blank"
+               style="display: inline-block; background: #25D366; color: #fff; padding: 12px 25px; border-radius: 25px; text-decoration: none; font-weight: bold; font-size: 14px; transition: all 0.3s;"
+               onmouseover="this.style.background='#128C7E'"
+               onmouseout="this.style.background='#25D366'">
+                Falar com Suporte WhatsApp
+            </a>
+        </div>
+
+        <!-- Botão Fechar -->
+        <button onclick="fecharModalDownload()" style="width: 100%; padding: 15px; background: rgba(255,255,255,0.1); color: #fff; border: 2px solid rgba(255,255,255,0.3); border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; transition: all 0.3s;"
+                onmouseover="this.style.background='rgba(255,255,255,0.2)'; this.style.borderColor='rgba(255,255,255,0.5)'"
+                onmouseout="this.style.background='rgba(255,255,255,0.1)'; this.style.borderColor='rgba(255,255,255,0.3)'">
+            ✖ Fechar
+        </button>
+    </div>
+</div>
+
+
+</body>
+</html>
