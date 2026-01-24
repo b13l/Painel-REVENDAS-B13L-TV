@@ -647,6 +647,29 @@
     </style>
 </head>
 <body>
+
+<button id="installButton" style="
+  display: none;
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 9999;
+  background: #ffd700;
+  color: #000;
+  border: none;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  font-weight: bold;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  font-size: 24px;
+  line-height: 1;
+">
+  📲
+</button>
+
+
     <!-- Login Screen -->
     <div id="login-screen" class="login-screen">
         <div class="login-container">
@@ -2126,17 +2149,63 @@ function copiarCodigo() {
             });
         }
 
-        // Capturar evento de instalação PWA
-        let deferredPrompt;
+// Capturar evento de instalação PWA
+let deferredPrompt;
+const installButton = document.getElementById('installButton');
 
-        window.addEventListener('beforeinstallprompt', (e) => {
-            console.log('💡 Evento beforeinstallprompt disparado');
-            e.preventDefault();
-            deferredPrompt = e;
-            
-            // Opcional: Mostrar notificação que app pode ser instalado
-            console.log('📲 App pode ser instalado!');
-        });
+window.addEventListener('beforeinstallprompt', (e) => {
+    console.log('💡 Evento beforeinstallprompt disparado');
+    e.preventDefault();
+    deferredPrompt = e;
+    
+    // Mostrar botão de instalação
+    if (installButton) {
+        installButton.style.display = 'block';
+        console.log('📲 Botão de instalação exibido!');
+    }
+    
+    console.log('📲 App pode ser instalado!');
+});
+
+// Quando clicar no botão de instalação
+if (installButton) {
+    installButton.addEventListener('click', async () => {
+        console.log('🖱️ Botão de instalação clicado');
+        
+        if (!deferredPrompt) {
+            console.log('❌ deferredPrompt não disponível');
+            return;
+        }
+
+        // Mostrar prompt de instalação nativo
+        deferredPrompt.prompt();
+        
+        // Aguardar resposta do usuário
+        const { outcome } = await deferredPrompt.userChoice;
+        console.log(`👤 Usuário escolheu: ${outcome}`);
+        
+        if (outcome === 'accepted') {
+            console.log('✅ Usuário aceitou instalar');
+        } else {
+            console.log('❌ Usuário recusou');
+        }
+        
+        // Limpar prompt e esconder botão
+        deferredPrompt = null;
+        installButton.style.display = 'none';
+    });
+}
+
+// Detectar quando o app for instalado
+window.addEventListener('appinstalled', () => {
+    console.log('🎉 PWA instalado com sucesso na tela inicial!');
+    if (installButton) {
+        installButton.style.display = 'none';
+    }
+    deferredPrompt = null;
+});
+
+
 
         // Função para instalar app (pode chamar de um botão)
         function instalarApp() {
