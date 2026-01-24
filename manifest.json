@@ -1,0 +1,25 @@
+{
+  "name": "B13L TV - Painel de Revenda",
+  "short_name": "B13L TV",
+  "description": "Painel de gerenciamento de PINs e créditos B13L TV",
+  "start_url": "/painel-B13LTV.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#ffd700",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
