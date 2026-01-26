@@ -417,21 +417,61 @@
             setInterval(loadPedidos, 10000);
         }
 
-        async function loadPedidos() {
-            const container = document.getElementById('pedidos-container');
-            container.innerHTML = '<div class="empty-state"><h3>Carregando...</h3></div>';
+        async function loadImage(imageUrl, pedidoId) {
+    const container = document.getElementById(`comprovante-${pedidoId}`);
+    
+    if (!imageUrl) {
+        container.innerHTML = `
+            <div class="info-label" style="margin-bottom: 10px; color:#ffd700;">📄 Comprovante de Pagamento</div>
+            <div style="color: #ff6b6b;">⚠️ Comprovante não disponível</div>
+        `;
+        return;
+    }
+    
+    // Criar elemento de imagem
+    const img = new Image();
+    
+    img.onload = function() {
+        container.innerHTML = `
+            <div class="info-label" style="margin-bottom: 10px; color:#ffd700;">📄 Comprovante de Pagamento</div>
+            <div style="text-align: center;">
+                <img src="${imageUrl}" 
+                     alt="Comprovante" 
+                     style="max-width: 100%; max-height: 500px; border: 2px solid #ffd700; border-radius: 8px; cursor: pointer;"
+                     onclick="window.open('${imageUrl}', '_blank')">
+                <p style="margin-top: 10px; color: #999; font-size: 12px;">Clique na imagem para ampliar</p>
+            </div>
+        `;
+    };
+    
+    img.onerror = function() {
+        container.innerHTML = `
+            <div class="info-label" style="margin-bottom: 10px; color:#ffd700;">📄 Comprovante de Pagamento</div>
+            <div style="color: #ff6b6b;">❌ Erro ao carregar comprovante</div>
+            <div style="color: #999; font-size: 12px; margin-top: 5px;">URL: ${imageUrl}</div>
+        `;
+    };
+    
+    // Iniciar carregamento
+    img.src = imageUrl;
+}
 
-            try {
-                const { data: pedidos, error } = await supabaseClient
-                    .from('pedidos')
-                    .select(`
-                        *,
-                        revendedores(nome, email, whatsapp)
-                    `)
-                    .eq('status', 'pendente')
-                    .order('created_at', { ascending: false });
 
-                if (error) throw error;
+     async function loadPedidos() {
+    const container = document.getElementById('pedidos-container');
+    container.innerHTML = '<div class="empty-state"><h3>Carregando...</h3></div>';
+
+    try {
+        const { data: pedidos, error } = await supabaseClient
+            .from('pedidos')
+            .select(`
+                *,
+                revendedores!revendedor_id(nome, email, whatsapp)
+            `)
+            .eq('status', 'pendente')
+            .order('created_at', { ascending: false });
+
+        if (error) throw error;
 
                 document.getElementById('total-pendentes').textContent = pedidos.length;
 
@@ -463,15 +503,17 @@
                 for (const pedido of pedidos) {
                     const dataHora = new Date(pedido.created_at).toLocaleString('pt-BR');
                     const comprovanteUrl = await getComprovanteUrl(pedido.comprovante_url);
+
                     
                     const pedidoCard = document.createElement('div');
                     pedidoCard.className = 'pedido-card';
                     pedidoCard.innerHTML = `
                         <div class="pedido-header">
-                            <div>
-                                <h3>${pedido.revendedores.nome}</h3>
-                                <p>${dataHora}</p>
-                            </div>
+                         <div>
+    <h3>${pedido.revendedores?.nome || 'Revendedor não encontrado'}</h3>
+    <p>${dataHora}</p>
+</div>
+
                             <span class="badge badge-pending">PENDENTE</span>
                         </div>
 
@@ -492,15 +534,15 @@
                                 <div class="info-label">Valor</div>
                                 <div class="info-value">R$ ${parseFloat(pedido.valor).toFixed(2)}</div>
                             </div>
-                            <div class="info-item">
-                                <div class="info-label">Email Revendedor</div>
-                                <div class="info-value">${pedido.revendedores.email}</div>
-                            </div>
-                            <div class="info-item">
-                                <div class="info-label">WhatsApp</div>
-                                <div class="info-value">${pedido.revendedores.whatsapp || '-'}</div>
-                            </div>
-                        </div>
+                      <div class="info-item">
+    <div class="info-label">Email Revendedor</div>
+    <div class="info-value">${pedido.revendedores?.email || 'N/A'}</div>
+</div>
+<div class="info-item">
+    <div class="info-label">WhatsApp</div>
+    <div class="info-value">${pedido.revendedores?.whatsapp || '-'}</div>
+</div>
+
 
                         <div class="comprovante-container" id="comprovante-${pedido.id}">
                             <div class="info-label" style="margin-bottom: 10px; color:#ffd700;">📄 Comprovante de Pagamento</div>
@@ -536,61 +578,37 @@
             }
         }
 
-        async function getComprovanteUrl(path) {
-            const { data, error } = await supabaseClient.storage
-                .from('comprovantes')
-                .createSignedUrl(path, 3600); // URL válida por 1 hora
-
-            if (error) {
-                console.error('Erro ao criar URL:', error);
-                return null;
-            }
-
-            return data.signedUrl;
+function getComprovanteUrl(comprovantePath) {
+    if (!comprovantePath) return null;
+    
+    try {
+        // Limpar caminho
+        let cleanPath = comprovantePath.trim();
+        
+        if (cleanPath.startsWith('comprovantes/')) {
+            cleanPath = cleanPath.replace('comprovantes/', '');
         }
-
-        function loadImage(url, pedidoId) {
-            const container = document.getElementById(`comprovante-${pedidoId}`);
-            
-            if (!url) {
-                container.innerHTML = `
-                    <div class="error-message">
-                        ❌ Erro ao carregar o comprovante<br>
-                        <small>URL não disponível</small>
-                    </div>
-                `;
-                return;
-            }
-
-            const img = new Image();
-            
-            img.onload = function() {
-                container.innerHTML = `
-                    <div class="info-label" style="margin-bottom: 10px; color:#ffd700;">📄 Comprovante de Pagamento (clique para ampliar)</div>
-                    <img src="${url}" 
-                         class="comprovante-img" 
-                         onclick="viewImage('${url}')"
-                         alt="Comprovante">
-                    <a href="${url}" target="_blank" class="download-link" style="margin-top:15px;">
-                        📥 Abrir em Nova Aba
-                    </a>
-                `;
-            };
-            
-            img.onerror = function() {
-                container.innerHTML = `
-                    <div class="error-message">
-                        ❌ Erro ao carregar a imagem<br>
-                        <small>Tente abrir o link diretamente</small><br>
-                        <a href="${url}" target="_blank" class="download-link" style="margin-top:10px;">
-                            📥 Tentar Abrir Comprovante
-                        </a>
-                    </div>
-                `;
-            };
-            
-            img.src = url;
+        
+        if (cleanPath.startsWith('/')) {
+            cleanPath = cleanPath.substring(1);
         }
+        
+        console.log('🔍 Obtendo URL pública:', cleanPath);
+        
+        // Usar o cliente correto: supabaseClient
+        const { data } = supabaseClient.storage
+            .from('comprovantes')
+            .getPublicUrl(cleanPath);
+        
+        console.log('✅ URL pública:', data.publicUrl);
+        return data.publicUrl;
+        
+    } catch (error) {
+        console.error('❌ Erro ao obter URL pública:', error);
+        return null;
+    }
+}
+
 
         function viewImage(url) {
             const modalImg = document.getElementById('modal-image');
@@ -645,19 +663,48 @@
         return;
     }
 
-    try {
-        // 1. Buscar dados do revendedor
-        const { data: revendedor, error: fetchError } = await supabaseClient
-            .from('revendedores')
-            .select('creditos, nome')
-            .eq('id', revendedorId)
-            .single();
+try {
+    console.log('🔍 Buscando revendedor ID:', revendedorId);
+    
+    // 1. Buscar dados do revendedor (SEM .single())
+    const { data: revendedorData, error: fetchError } = await supabaseClient
+        .from('revendedores')
+        .select('id, creditos, nome, email')
+        .eq('id', revendedorId);
 
-        if (fetchError) throw fetchError;
+    console.log('📦 Resultado da busca:', revendedorData);
 
-        console.log('Revendedor:', revendedor.nome);
-        console.log('Créditos atuais:', revendedor.creditos);
-        console.log('Créditos a remover:', creditos);
+    if (fetchError) {
+        console.error('❌ Erro ao buscar revendedor:', fetchError);
+        throw new Error('Erro ao buscar revendedor: ' + fetchError.message);
+    }
+
+    // Verificar se encontrou algum resultado
+    if (!revendedorData || revendedorData.length === 0) {
+        console.error('❌ Array vazio - Revendedor não existe!');
+        alert(
+            '❌ ERRO: Revendedor não encontrado!\n\n' +
+            'ID buscado: ' + revendedorId + '\n\n' +
+            'O revendedor pode ter sido deletado do banco de dados.\n' +
+            'Não é possível processar este pedido.'
+        );
+        return;
+    }
+
+    // Pegar o primeiro (e único) resultado
+    const revendedor = revendedorData[0];
+
+    // Verificação extra de segurança
+    if (!revendedor || !revendedor.nome) {
+        console.error('❌ Objeto revendedor inválido:', revendedor);
+        alert('❌ ERRO: Dados do revendedor estão corrompidos!');
+        return;
+    }
+
+    console.log('✅ Revendedor encontrado:', revendedor.nome);
+    console.log('💰 Créditos atuais:', revendedor.creditos);
+    console.log('➖ Créditos a remover:', creditos);
+
 
         // 2. Buscar PINs gerados recentemente (últimos 30 minutos)
         const trintaMinutosAtras = new Date(Date.now() - 30 * 60 * 1000).toISOString();
