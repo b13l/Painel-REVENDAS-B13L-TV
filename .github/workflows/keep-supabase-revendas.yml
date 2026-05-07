@@ -1,0 +1,16 @@
+name: Keep Supabase Revendas Awake
+
+on:
+  schedule:
+    - cron: '0 */12 * * *'   # a cada 12 horas
+  workflow_dispatch:
+
+jobs:
+  ping-supabase:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase REST API (tabela revendedores)
+        run: |
+          curl -X GET "${{ secrets.SUPABASE_URL_REVENDAS }}/rest/v1/revendedores?select=id&limit=1" \
+          -H "apikey: ${{ secrets.SUPABASE_ANON_KEY_REVENDAS }}" \
+          -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY_REVENDAS }}"
