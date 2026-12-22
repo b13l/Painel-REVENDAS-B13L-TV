@@ -6,191 +6,151 @@
     <title>B13L TV - Painel Admin</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
+        * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             background: #000;
             color: #00ff00;
             padding: 20px;
         }
-
         .header {
             background: rgba(255, 215, 0, 0.1);
             border: 2px solid #ffd700;
-            padding: 30px;
+            padding: 25px;
             border-radius: 12px;
-            margin-bottom: 30px;
+            margin-bottom: 25px;
             box-shadow: 0 0 30px rgba(255, 215, 0, 0.3);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
         }
-
         .header h1 {
-            font-size: 36px;
+            font-size: 32px;
             color: #ffd700;
-            margin-bottom: 10px;
             text-shadow: 0 0 20px #ffd700;
         }
+        .header p { color: #00ff00; }
 
-        .header p {
-            color: #00ff00;
+        .nav-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
         }
+        .nav-tab {
+            padding: 12px 20px;
+            background: #000;
+            border: 2px solid #00ff00;
+            color: #00ff00;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+        .nav-tab:hover { border-color: #ffd700; box-shadow: 0 0 15px rgba(255,215,0,0.4); }
+        .nav-tab.active {
+            background: #ffd700;
+            color: #000;
+            border-color: #ffd700;
+            box-shadow: 0 0 20px rgba(255,215,0,0.6);
+        }
+
+        .tab-section { display: none; }
+        .tab-section.active { display: block; }
 
         .stats {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
             gap: 20px;
-            margin-bottom: 30px;
+            margin-bottom: 25px;
         }
-
         .stat-card {
             background: rgba(0, 255, 0, 0.1);
             border: 2px solid #00ff00;
             padding: 20px;
             border-radius: 12px;
             box-shadow: 0 0 15px rgba(0, 255, 0, 0.3);
-            transition: all 0.3s;
         }
-
-        .stat-card:hover {
-            border-color: #ffd700;
-            box-shadow: 0 0 25px rgba(255, 215, 0, 0.5);
-        }
-
         .stat-value {
-            font-size: 36px;
+            font-size: 32px;
             font-weight: bold;
             color: #ffd700;
             margin-bottom: 5px;
             text-shadow: 0 0 10px #ffd700;
         }
+        .stat-label { color: #00ff00; font-size: 14px; }
 
-        .stat-label {
-            color: #00ff00;
-            font-size: 14px;
-        }
-
-        .pendentes-section {
-            background: rgba(255, 215, 0, 0.1);
+        .panel-box {
+            background: rgba(255, 215, 0, 0.08);
             border: 2px solid #ffd700;
-            padding: 30px;
+            padding: 25px;
             border-radius: 12px;
-            box-shadow: 0 0 30px rgba(255, 215, 0, 0.3);
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.25);
+            margin-bottom: 25px;
         }
-
-        .pendentes-section h2 {
+        .panel-box h2 {
             color: #ffd700;
             margin-bottom: 20px;
             text-shadow: 0 0 10px #ffd700;
+            font-size: 22px;
         }
 
-        .pedido-card {
-            background: rgba(0, 0, 0, 0.8);
+        .pedido-card, .item-card {
+            background: rgba(0, 0, 0, 0.85);
             border: 2px solid #00ff00;
-            padding: 25px;
+            padding: 20px;
             border-radius: 12px;
-            margin-bottom: 25px;
+            margin-bottom: 20px;
             box-shadow: 0 0 15px rgba(0, 255, 0, 0.2);
         }
-
         .pedido-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
             margin-bottom: 15px;
-            padding-bottom: 15px;
-            border-bottom: 2px solid #00ff00;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #00ff00;
+            flex-wrap: wrap;
+            gap: 10px;
         }
-
-        .pedido-header h3 {
-            color: #ffd700;
-            font-size: 20px;
-        }
-
-        .pedido-header p {
-            color: #00ff00;
-            font-size: 14px;
-        }
-
+        .pedido-header h3 { color: #ffd700; font-size: 18px; }
         .pedido-info {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 15px;
-            margin-bottom: 20px;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 12px;
+            margin-bottom: 15px;
         }
-
         .info-item {
-            padding: 12px;
+            padding: 10px;
             background: rgba(0, 255, 0, 0.05);
             border: 1px solid #00ff00;
             border-radius: 8px;
         }
-
-        .info-label {
-            font-size: 12px;
-            color: #00ff00;
-            margin-bottom: 5px;
-        }
-
-        .info-value {
-            font-size: 16px;
-            font-weight: 600;
-            color: #ffd700;
-        }
+        .info-label { font-size: 11px; color: #00ff00; margin-bottom: 4px; }
+        .info-value { font-size: 15px; font-weight: 600; color: #ffd700; word-break: break-word; }
 
         .comprovante-container {
-            margin: 20px 0;
-            text-align: center;
+            margin: 15px 0;
+            padding: 15px;
             background: rgba(0, 0, 0, 0.5);
-            padding: 20px;
-            border-radius: 12px;
-            border: 2px solid #ffd700;
+            border-radius: 10px;
+            border: 1px dashed #ffd700;
+            text-align: center;
         }
-
-        .comprovante-img {
+        .comprovante-container img {
             max-width: 100%;
-            height: auto;
-            border-radius: 12px;
+            max-height: 350px;
+            border-radius: 8px;
             cursor: pointer;
             border: 2px solid #00ff00;
-            box-shadow: 0 0 15px rgba(0, 255, 0, 0.3);
-            transition: all 0.3s;
         }
 
-        .comprovante-img:hover {
-            border-color: #ffd700;
-            box-shadow: 0 0 25px rgba(255, 215, 0, 0.5);
-            transform: scale(1.02);
-        }
-
-        .download-link {
-            display: inline-block;
-            margin-top: 10px;
-            padding: 10px 20px;
-            background: #ffd700;
-            color: #000;
-            text-decoration: none;
-            border-radius: 8px;
-            font-weight: 600;
-            transition: all 0.3s;
-        }
-
-        .download-link:hover {
-            background: #ffed4e;
-            box-shadow: 0 0 15px rgba(255, 215, 0, 0.6);
-        }
-
-        .actions {
-            display: flex;
-            gap: 10px;
-            margin-top: 20px;
-        }
-
+        .actions { display: flex; gap: 10px; margin-top: 15px; flex-wrap: wrap; }
         .btn {
-            padding: 14px 28px;
+            padding: 12px 20px;
             border: 2px solid;
             border-radius: 8px;
             font-size: 14px;
@@ -198,170 +158,144 @@
             cursor: pointer;
             transition: all 0.3s;
             flex: 1;
+            min-width: 140px;
+        }
+        .btn-approve { background: #00ff00; border-color: #00ff00; color: #000; }
+        .btn-approve:hover { background: #00cc00; box-shadow: 0 0 20px rgba(0, 255, 0, 0.6); }
+        .btn-reject { background: #ff0000; border-color: #ff0000; color: #fff; }
+        .btn-reject:hover { background: #cc0000; box-shadow: 0 0 20px rgba(255, 0, 0, 0.6); }
+        .btn-gold { background: #ffd700; border-color: #ffd700; color: #000; }
+        .btn-gold:hover { background: #ffed4e; box-shadow: 0 0 15px rgba(255,215,0,0.6); }
+        .btn-small { padding: 8px 14px; font-size: 12px; min-width: auto; flex: none; }
+
+        .badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+            border: 1px solid;
+            display: inline-block;
+        }
+        .badge-pending { background: rgba(255, 215, 0, 0.2); color: #ffd700; border-color: #ffd700; }
+        .badge-especial { background: rgba(0, 255, 255, 0.15); color: #00ffff; border-color: #00ffff; }
+        .badge-comum { background: rgba(0, 255, 0, 0.15); color: #00ff00; border-color: #00ff00; }
+        .badge-conexao { background: rgba(255, 100, 0, 0.2); color: #ff8800; border-color: #ff8800; }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 11px;
+            background: rgba(0, 255, 0, 0.05);
+            border: 1px solid #00ff00;
+            border-radius: 8px;
+            color: #00ff00;
+            font-size: 14px;
+            font-family: inherit;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #ffd700;
+            box-shadow: 0 0 10px rgba(255, 215, 0, 0.4);
+        }
+        label { display: block; margin-bottom: 6px; font-size: 13px; color: #ffd700; font-weight: 600; }
+        .form-group { margin-bottom: 15px; }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
         }
 
-        .btn-approve {
-            background: #00ff00;
-            border-color: #00ff00;
-            color: #000;
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #000;
+            border: 2px solid #00ff00;
+            border-radius: 10px;
+            overflow: hidden;
         }
-
-        .btn-approve:hover {
-            background: #00cc00;
-            box-shadow: 0 0 20px rgba(0, 255, 0, 0.6);
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid rgba(0,255,0,0.3);
+            font-size: 14px;
         }
-
-        .btn-reject {
-            background: #ff0000;
-            border-color: #ff0000;
-            color: #fff;
-        }
-
-        .btn-reject:hover {
-            background: #cc0000;
-            box-shadow: 0 0 20px rgba(255, 0, 0, 0.6);
-        }
+        th { background: rgba(0,255,0,0.12); color: #ffd700; }
+        tr:hover { background: rgba(0,255,0,0.05); }
 
         .modal {
             display: none;
             position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
+            inset: 0;
             background: rgba(0, 0, 0, 0.95);
             z-index: 1000;
             align-items: center;
             justify-content: center;
             padding: 20px;
         }
-
-        .modal.active {
-            display: flex;
-        }
-
+        .modal.active { display: flex; }
         .modal-content {
             position: relative;
             max-width: 95%;
             max-height: 95%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
         }
-
         .modal img {
             max-width: 100%;
             max-height: 90vh;
-            width: auto;
-            height: auto;
             border-radius: 12px;
             border: 3px solid #ffd700;
-            box-shadow: 0 0 50px rgba(255, 215, 0, 0.6);
         }
-
         .close-modal {
             position: fixed;
-            top: 30px;
-            right: 30px;
+            top: 25px;
+            right: 25px;
             background: #ffd700;
-            border: none;
             color: #000;
-            font-size: 28px;
+            font-size: 24px;
             font-weight: bold;
-            width: 50px;
-            height: 50px;
+            width: 46px;
+            height: 46px;
             border-radius: 50%;
             cursor: pointer;
+            border: none;
             z-index: 1001;
-            transition: all 0.3s;
-            box-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
         }
-
-        .close-modal:hover {
-            background: #ffed4e;
-            box-shadow: 0 0 30px rgba(255, 215, 0, 0.8);
-            transform: rotate(90deg);
-        }
-
-        .empty-state {
-            text-align: center;
-            padding: 60px 20px;
-            color: #00ff00;
-        }
-
-        .empty-state h3 {
-            font-size: 24px;
-            color: #ffd700;
-            margin-bottom: 10px;
-        }
-
-        textarea {
-            width: 100%;
-            padding: 12px;
-            background: rgba(0, 255, 0, 0.05);
-            border: 2px solid #00ff00;
-            border-radius: 8px;
-            color: #00ff00;
-            font-size: 14px;
-            min-height: 80px;
-            margin-top: 10px;
-            font-family: inherit;
-        }
-
-        textarea:focus {
-            outline: none;
-            border-color: #ffd700;
-            box-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
-        }
-
-        .badge {
-            padding: 6px 14px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: 600;
-            border: 2px solid;
-        }
-
-        .badge-pending {
-            background: rgba(255, 215, 0, 0.2);
-            color: #ffd700;
-            border-color: #ffd700;
-        }
-
-        .refresh-btn {
+        .empty-state { text-align: center; padding: 40px 20px; color: #00ff00; }
+        .empty-state h3 { color: #ffd700; margin-bottom: 8px; }
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
             background: #ffd700;
             color: #000;
-            padding: 12px 24px;
-            border: 2px solid #ffd700;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 14px;
-            font-weight: 600;
-            margin-bottom: 20px;
-            transition: all 0.3s;
-        }
-
-        .refresh-btn:hover {
-            background: #ffed4e;
-            box-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
-        }
-
-        .error-message {
-            color: #ff0000;
-            padding: 15px;
-            background: rgba(255, 0, 0, 0.1);
-            border: 2px solid #ff0000;
-            border-radius: 8px;
-            margin: 10px 0;
+            padding: 14px 22px;
+            border-radius: 10px;
+            font-weight: bold;
+            z-index: 9999;
+            box-shadow: 0 0 25px rgba(255,215,0,0.7);
+            display: none;
         }
     </style>
 </head>
 <body>
-    <div class="header">
-        <h1>🔐 B13L TV - Painel Administrativo</h1>
-        <p>Gerenciamento de pedidos e aprovações</p>
-    </div>
 
+<div class="header">
+    <div>
+        <h1>🔐 B13L TV - Painel Administrativo</h1>
+        <p>Controle total: Pedidos, Clientes, Pacotes, Conexões e PIX</p>
+    </div>
+    <button class="btn btn-gold btn-small" onclick="loadAll()">🔄 Atualizar Tudo</button>
+</div>
+
+<div class="nav-tabs">
+    <button class="nav-tab active" data-tab="tab-pedidos">📦 Pedidos Pendentes</button>
+    <button class="nav-tab" data-tab="tab-clientes">👥 Clientes / Revendedores</button>
+    <button class="nav-tab" data-tab="tab-pacotes">💳 Pacotes de Créditos</button>
+    <button class="nav-tab" data-tab="tab-planos">🔌 Planos & Conexões</button>
+    <button class="nav-tab" data-tab="tab-config">⚙️ PIX & Configurações</button>
+</div>
+
+<!-- ABA 1: PEDIDOS -->
+<div id="tab-pedidos" class="tab-section active">
     <div class="stats">
         <div class="stat-card">
             <div class="stat-value" id="total-pendentes">0</div>
@@ -377,448 +311,595 @@
         </div>
     </div>
 
-    <button class="refresh-btn" id="refresh-btn">🔄 Atualizar</button>
-
-    <div class="pendentes-section">
+    <div class="panel-box">
         <h2>Pedidos Pendentes</h2>
         <div id="pedidos-container">
-            <div class="empty-state">
-                <h3>Carregando...</h3>
-            </div>
+            <div class="empty-state"><h3>Carregando...</h3></div>
         </div>
     </div>
+</div>
 
-    <!-- Modal para visualizar comprovante -->
-    <div id="image-modal" class="modal">
-        <button class="close-modal" id="close-modal-btn">✕</button>
-        <div class="modal-content">
-            <img id="modal-image" src="" alt="Comprovante">
+<!-- ABA 2: CLIENTES / REVENDEDORES -->
+<div id="tab-clientes" class="tab-section">
+    <div class="panel-box">
+        <h2>Gerenciar Clientes / Revendedores</h2>
+        <p style="color:#00ff00; margin-bottom:15px; font-size:14px;">
+            Defina se o cliente é <strong>Comum</strong> (compra créditos) ou <strong>Especial</strong> (gera até 100 PINs/dia grátis, sem aba de comprar créditos; paga PIX apenas para adicionar conexões extras nos PINs).
+        </p>
+        <div style="overflow-x:auto;">
+            <table id="clientes-admin-table">
+                <thead>
+                    <tr>
+                        <th>Nome</th>
+                        <th>Email</th>
+                        <th>WhatsApp</th>
+                        <th>Créditos</th>
+                        <th>Tipo</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="clientes-admin-tbody">
+                    <tr><td colspan="6" style="text-align:center;">Carregando...</td></tr>
+                </tbody>
+            </table>
         </div>
     </div>
+</div>
 
-    <script>
-        const SUPABASE_URL = 'https://qtxdxamzfgidlpokoxci.supabase.co';
-        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF0eGR4YW16ZmdpZGxwb2tveGNpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjkxMDA4MDIsImV4cCI6MjA4NDY3NjgwMn0.AbrqLecxFhFOLJQLylNpDqR3PkORJkhUrsxLzdL4gWw';
-        
-        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-        function init() {
-            loadPedidos();
-            document.getElementById('refresh-btn').addEventListener('click', loadPedidos);
-            document.getElementById('close-modal-btn').addEventListener('click', closeImageModal);
-            
-            document.getElementById('image-modal').addEventListener('click', function(e) {
-                if (e.target === this) {
-                    closeImageModal();
-                }
-            });
-
-            // Auto-refresh a cada 10 segundos
-            setInterval(loadPedidos, 10000);
-        }
-
-        async function loadImage(imageUrl, pedidoId) {
-    const container = document.getElementById(`comprovante-${pedidoId}`);
-    
-    if (!imageUrl) {
-        container.innerHTML = `
-            <div class="info-label" style="margin-bottom: 10px; color:#ffd700;">📄 Comprovante de Pagamento</div>
-            <div style="color: #ff6b6b;">⚠️ Comprovante não disponível</div>
-        `;
-        return;
-    }
-    
-    // Criar elemento de imagem
-    const img = new Image();
-    
-    img.onload = function() {
-        container.innerHTML = `
-            <div class="info-label" style="margin-bottom: 10px; color:#ffd700;">📄 Comprovante de Pagamento</div>
-            <div style="text-align: center;">
-                <img src="${imageUrl}" 
-                     alt="Comprovante" 
-                     style="max-width: 100%; max-height: 500px; border: 2px solid #ffd700; border-radius: 8px; cursor: pointer;"
-                     onclick="window.open('${imageUrl}', '_blank')">
-                <p style="margin-top: 10px; color: #999; font-size: 12px;">Clique na imagem para ampliar</p>
+<!-- ABA 3: PACOTES -->
+<div id="tab-pacotes" class="tab-section">
+    <div class="panel-box">
+        <h2>Adicionar Novo Pacote de Créditos</h2>
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Quantidade de Créditos</label>
+                <input type="number" id="pkg-creditos" min="1" placeholder="Ex: 15">
             </div>
-        `;
-    };
-    
-    img.onerror = function() {
-        container.innerHTML = `
-            <div class="info-label" style="margin-bottom: 10px; color:#ffd700;">📄 Comprovante de Pagamento</div>
-            <div style="color: #ff6b6b;">❌ Erro ao carregar comprovante</div>
-            <div style="color: #999; font-size: 12px; margin-top: 5px;">URL: ${imageUrl}</div>
-        `;
-    };
-    
-    // Iniciar carregamento
-    img.src = imageUrl;
+            <div class="form-group">
+                <label>Preço (R$)</label>
+                <input type="number" id="pkg-preco" step="0.01" min="0" placeholder="Ex: 99.90">
+            </div>
+            <div class="form-group">
+                <label>Ordem de Exibição</label>
+                <input type="number" id="pkg-ordem" value="1">
+            </div>
+            <div class="form-group">
+                <label>Marcar como POPULAR?</label>
+                <select id="pkg-popular">
+                    <option value="false">Não</option>
+                    <option value="true">Sim</option>
+                </select>
+            </div>
+        </div>
+        <button class="btn btn-approve" onclick="addPacote()">➕ Adicionar Pacote</button>
+    </div>
+
+    <div class="panel-box">
+        <h2>Pacotes Cadastrados</h2>
+        <div style="overflow-x:auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Créditos</th>
+                        <th>Preço</th>
+                        <th>Popular</th>
+                        <th>Ativo</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="pacotes-tbody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ABA 4: PLANOS & CONEXÕES -->
+<div id="tab-planos" class="tab-section">
+    <div class="panel-box">
+        <h2>Custos de Conexão (Adicionar Conexões ao PIN)</h2>
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Custo por Conexão em Créditos (Cliente Comum)</label>
+                <input type="number" id="cfg-custo-conexao-creditos" min="0" value="1">
+            </div>
+            <div class="form-group">
+                <label>Custo por Conexão em Reais (Cliente Especial via PIX)</label>
+                <input type="number" id="cfg-custo-conexao-reais" step="0.01" min="0" value="9.00">
+            </div>
+            <div class="form-group">
+                <label>Limite de PINs/dia (Cliente Especial)</label>
+                <input type="number" id="cfg-limite-especial" min="1" value="100">
+            </div>
+        </div>
+        <button class="btn btn-approve" onclick="salvarConfiguracoes()">💾 Salvar Custos e Limites</button>
+    </div>
+
+    <div class="panel-box">
+        <h2>Adicionar Plano de Duração de PIN</h2>
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Duração (meses)</label>
+                <input type="number" id="plano-meses" min="1" placeholder="Ex: 4">
+            </div>
+            <div class="form-group">
+                <label>Custo em Créditos (Cliente Comum)</label>
+                <input type="number" id="plano-creditos" min="0" placeholder="Ex: 4">
+            </div>
+        </div>
+        <button class="btn btn-approve" onclick="addPlanoPin()">➕ Adicionar Plano</button>
+    </div>
+
+    <div class="panel-box">
+        <h2>Planos Cadastrados</h2>
+        <div style="overflow-x:auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Meses</th>
+                        <th>Custo (Créditos)</th>
+                        <th>Ativo</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="planos-tbody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ABA 5: CONFIGURAÇÕES PIX -->
+<div id="tab-config" class="tab-section">
+    <div class="panel-box">
+        <h2>Dados de Pagamento PIX e Suporte</h2>
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Chave PIX</label>
+                <input type="text" id="cfg-pix-chave" placeholder="email ou chave">
+            </div>
+            <div class="form-group">
+                <label>Banco</label>
+                <input type="text" id="cfg-pix-banco" placeholder="Ex: Neon">
+            </div>
+            <div class="form-group">
+                <label>Nome do Recebedor</label>
+                <input type="text" id="cfg-pix-nome" placeholder="Ex: B13L TV">
+            </div>
+            <div class="form-group">
+                <label>Link WhatsApp Suporte</label>
+                <input type="text" id="cfg-whatsapp" placeholder="https://wa.me/...">
+            </div>
+        </div>
+        <button class="btn btn-approve" onclick="salvarConfiguracoes()">💾 Salvar Configurações PIX</button>
+    </div>
+</div>
+
+<!-- MODAL IMAGEM -->
+<div id="image-modal" class="modal">
+    <button class="close-modal" onclick="closeImageModal()">✕</button>
+    <div class="modal-content">
+        <img id="modal-image" src="" alt="Comprovante">
+    </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const SUPABASE_URL = 'https://qtxdxamzfgidlpokoxci.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF0eGR4YW16ZmdpZGxwb2tveGNpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjkxMDA4MDIsImV4cCI6MjA4NDY3NjgwMn0.AbrqLecxFhFOLJQLylNpDqR3PkORJkhUrsxLzdL4gWw';
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+let configGlobal = {};
+
+function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    setTimeout(() => { t.style.display = 'none'; }, 3000);
 }
 
+// Navegação entre abas
+document.querySelectorAll('.nav-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+        document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-section').forEach(s => s.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById(tab.dataset.tab).classList.add('active');
+    });
+});
 
-     async function loadPedidos() {
+async function loadAll() {
+    await loadConfig();
+    await loadPedidos();
+    await loadClientesAdmin();
+    await loadPacotes();
+    await loadPlanos();
+}
+
+// ==================== CONFIGURAÇÕES ====================
+async function loadConfig() {
+    const { data } = await supabaseClient.from('configuracoes').select('*').eq('id', 1).single();
+    if (data) {
+        configGlobal = data;
+        document.getElementById('cfg-pix-chave').value = data.pix_chave || '';
+        document.getElementById('cfg-pix-banco').value = data.pix_banco || '';
+        document.getElementById('cfg-pix-nome').value = data.pix_nome || '';
+        document.getElementById('cfg-whatsapp').value = data.whatsapp_suporte || '';
+        document.getElementById('cfg-custo-conexao-creditos').value = data.custo_conexao_creditos ?? 1;
+        document.getElementById('cfg-custo-conexao-reais').value = data.custo_conexao_reais ?? 9;
+        document.getElementById('cfg-limite-especial').value = data.limite_pins_dia_especial ?? 100;
+    }
+}
+
+async function salvarConfiguracoes() {
+    const payload = {
+        id: 1,
+        pix_chave: document.getElementById('cfg-pix-chave').value.trim(),
+        pix_banco: document.getElementById('cfg-pix-banco').value.trim(),
+        pix_nome: document.getElementById('cfg-pix-nome').value.trim(),
+        whatsapp_suporte: document.getElementById('cfg-whatsapp').value.trim(),
+        custo_conexao_creditos: parseInt(document.getElementById('cfg-custo-conexao-creditos').value) || 1,
+        custo_conexao_reais: parseFloat(document.getElementById('cfg-custo-conexao-reais').value) || 9,
+        limite_pins_dia_especial: parseInt(document.getElementById('cfg-limite-especial').value) || 100,
+        atualizado_em: new Date().toISOString()
+    };
+    const { error } = await supabaseClient.from('configuracoes').upsert(payload);
+    if (error) return alert('Erro ao salvar: ' + error.message);
+    showToast('✅ Configurações salvas!');
+    await loadConfig();
+}
+
+// ==================== PEDIDOS ====================
+async function loadPedidos() {
     const container = document.getElementById('pedidos-container');
     container.innerHTML = '<div class="empty-state"><h3>Carregando...</h3></div>';
 
     try {
         const { data: pedidos, error } = await supabaseClient
             .from('pedidos')
-            .select(`
-                *,
-                revendedores!revendedor_id(nome, email, whatsapp)
-            `)
+            .select(`*, revendedores!revendedor_id(nome, email, whatsapp, tipo_cliente)`)
             .eq('status', 'pendente')
             .order('created_at', { ascending: false });
 
         if (error) throw error;
 
-                document.getElementById('total-pendentes').textContent = pedidos.length;
+        document.getElementById('total-pendentes').textContent = pedidos.length;
+        const totalValor = pedidos.reduce((s, p) => s + parseFloat(p.valor || 0), 0);
+        document.getElementById('total-valor').textContent = 'R$ ' + totalValor.toFixed(2).replace('.', ',');
 
-                const totalValor = pedidos.reduce((sum, p) => sum + parseFloat(p.valor), 0);
-                document.getElementById('total-valor').textContent = 
-                    'R$ ' + totalValor.toFixed(2).replace('.', ',');
+        const hoje = new Date(); hoje.setHours(0,0,0,0);
+        const { data: aprovados } = await supabaseClient
+            .from('pedidos')
+            .select('*')
+            .eq('status', 'aprovado')
+            .gte('aprovado_em', hoje.toISOString());
+        document.getElementById('total-aprovados').textContent = aprovados?.length || 0;
 
-                const hoje = new Date();
-                hoje.setHours(0, 0, 0, 0);
+        if (!pedidos.length) {
+            container.innerHTML = `<div class="empty-state"><h3>✅ Nenhum pedido pendente</h3><p>Todos processados!</p></div>`;
+            return;
+        }
 
-                const { data: aprovados } = await supabaseClient
-                    .from('pedidos')
-                    .select('*', { count: 'exact' })
-                    .eq('status', 'aprovado')
-                    .gte('aprovado_em', hoje.toISOString());
+        container.innerHTML = '';
+        for (const pedido of pedidos) {
+            const dataHora = new Date(pedido.created_at).toLocaleString('pt-BR');
+            const isConexao = pedido.tipo === 'conexao';
+            const comprovanteUrl = getComprovanteUrl(pedido.comprovante_url);
 
-                document.getElementById('total-aprovados').textContent = aprovados?.length || 0;
-
-                if (pedidos.length === 0) {
-                    container.innerHTML = `
-                        <div class="empty-state">
-                            <h3>✅ Nenhum pedido pendente</h3>
-                            <p>Todos os pedidos foram processados!</p>
-                        </div>
-                    `;
-                    return;
-                }
-
-                for (const pedido of pedidos) {
-                    const dataHora = new Date(pedido.created_at).toLocaleString('pt-BR');
-                    const comprovanteUrl = await getComprovanteUrl(pedido.comprovante_url);
-
-                    
-                    const pedidoCard = document.createElement('div');
-                    pedidoCard.className = 'pedido-card';
-                    pedidoCard.innerHTML = `
-                        <div class="pedido-header">
-                         <div>
-    <h3>${pedido.revendedores?.nome || 'Revendedor não encontrado'}</h3>
-    <p>${dataHora}</p>
-</div>
-
-                            <span class="badge badge-pending">PENDENTE</span>
-                        </div>
-
-                        <div class="pedido-info">
-                            <div class="info-item">
-                                <div class="info-label">Nome no Comprovante</div>
-                                <div class="info-value">${pedido.nome_pagador}</div>
-                            </div>
-                            <div class="info-item">
-                                <div class="info-label">CPF</div>
-                                <div class="info-value">${pedido.cpf_pagador}</div>
-                            </div>
-                            <div class="info-item">
-                                <div class="info-label">Créditos</div>
-                                <div class="info-value">${pedido.creditos}</div>
-                            </div>
-                            <div class="info-item">
-                                <div class="info-label">Valor</div>
-                                <div class="info-value">R$ ${parseFloat(pedido.valor).toFixed(2)}</div>
-                            </div>
-                      <div class="info-item">
-    <div class="info-label">Email Revendedor</div>
-    <div class="info-value">${pedido.revendedores?.email || 'N/A'}</div>
-</div>
-<div class="info-item">
-    <div class="info-label">WhatsApp</div>
-    <div class="info-value">${pedido.revendedores?.whatsapp || '-'}</div>
-</div>
-
-
-                        <div class="comprovante-container" id="comprovante-${pedido.id}">
-                            <div class="info-label" style="margin-bottom: 10px; color:#ffd700;">📄 Comprovante de Pagamento</div>
-                            <div style="color:#ffd700;">Carregando comprovante...</div>
-                        </div>
-
-                        <div class="info-label" style="margin-top: 20px;">Observações (opcional)</div>
-                        <textarea id="obs-${pedido.id}" placeholder="Adicione observações sobre este pedido..."></textarea>
-
-                        <div class="actions">
-                            <button class="btn btn-approve" onclick="aprovarPedido('${pedido.id}')">
-                                ✅ Confirmar Aprovação
-                            </button>
-                            <button class="btn btn-reject" onclick="rejeitarPedido('${pedido.id}', '${pedido.revendedor_id}', ${pedido.creditos})">
-                                ❌ Rejeitar e Remover Créditos
-                            </button>
-                        </div>
-                    `;
-                    
-                    container.appendChild(pedidoCard);
-                    
-                    // Carregar imagem após adicionar o card
-                    loadImage(comprovanteUrl, pedido.id);
-                }
-
-            } catch (error) {
-                container.innerHTML = `
-                    <div class="empty-state">
-                        <h3 style="color: #ff0000;">❌ Erro ao carregar pedidos</h3>
-                        <p>${error.message}</p>
+            const card = document.createElement('div');
+            card.className = 'pedido-card';
+            card.innerHTML = `
+                <div class="pedido-header">
+                    <div>
+                        <h3>${pedido.revendedores?.nome || 'Revendedor'} ${pedido.revendedores?.tipo_cliente === 'especial' ? '⭐ (Especial)' : ''}</h3>
+                        <p>${dataHora}</p>
                     </div>
-                `;
-            }
+                    <div>
+                        ${isConexao ? `<span class="badge badge-conexao">🔌 CONEXÃO EXTRA</span>` : `<span class="badge badge-pending">💳 CRÉDITOS</span>`}
+                    </div>
+                </div>
+                <div class="pedido-info">
+                    <div class="info-item"><div class="info-label">Pagador</div><div class="info-value">${pedido.nome_pagador || '-'}</div></div>
+                    <div class="info-item"><div class="info-label">CPF</div><div class="info-value">${pedido.cpf_pagador || '-'}</div></div>
+                    <div class="info-item"><div class="info-label">Créditos</div><div class="info-value">${pedido.creditos || 0}</div></div>
+                    <div class="info-item"><div class="info-label">Valor</div><div class="info-value">R$ ${parseFloat(pedido.valor || 0).toFixed(2)}</div></div>
+                    ${isConexao ? `<div class="info-item"><div class="info-label">PIN Alvo</div><div class="info-value">${pedido.pin_alvo}</div></div>
+                    <div class="info-item"><div class="info-label">Qtd. Conexões</div><div class="info-value">+${pedido.conexoes_qtd}</div></div>` : ''}
+                    <div class="info-item"><div class="info-label">Email</div><div class="info-value">${pedido.revendedores?.email || '-'}</div></div>
+                    <div class="info-item"><div class="info-label">WhatsApp</div><div class="info-value">${pedido.revendedores?.whatsapp || '-'}</div></div>
+                </div>
+                <div class="comprovante-container" id="comp-${pedido.id}">
+                    <div style="color:#ffd700;">Carregando comprovante...</div>
+                </div>
+                <div class="form-group" style="margin-top:10px;">
+                    <label>Observações (opcional)</label>
+                    <textarea id="obs-${pedido.id}" placeholder="Motivo ou observação..."></textarea>
+                </div>
+                <div class="actions">
+                    <button class="btn btn-approve" onclick="aprovarPedido('${pedido.id}')">✅ Confirmar Aprovação</button>
+                    <button class="btn btn-reject" onclick="rejeitarPedido('${pedido.id}', '${pedido.revendedor_id}', ${pedido.creditos || 0}, '${pedido.tipo || 'creditos'}', '${pedido.pin_alvo || ''}', ${pedido.conexoes_qtd || 0})">❌ Rejeitar</button>
+                </div>
+            `;
+            container.appendChild(card);
+            renderComprovante(comprovanteUrl, pedido.id);
         }
-
-function getComprovanteUrl(comprovantePath) {
-    if (!comprovantePath) return null;
-    
-    try {
-        // Limpar caminho
-        let cleanPath = comprovantePath.trim();
-        
-        if (cleanPath.startsWith('comprovantes/')) {
-            cleanPath = cleanPath.replace('comprovantes/', '');
-        }
-        
-        if (cleanPath.startsWith('/')) {
-            cleanPath = cleanPath.substring(1);
-        }
-        
-        console.log('🔍 Obtendo URL pública:', cleanPath);
-        
-        // Usar o cliente correto: supabaseClient
-        const { data } = supabaseClient.storage
-            .from('comprovantes')
-            .getPublicUrl(cleanPath);
-        
-        console.log('✅ URL pública:', data.publicUrl);
-        return data.publicUrl;
-        
-    } catch (error) {
-        console.error('❌ Erro ao obter URL pública:', error);
-        return null;
+    } catch (err) {
+        container.innerHTML = `<div class="empty-state"><h3 style="color:#ff0000;">Erro</h3><p>${err.message}</p></div>`;
     }
 }
 
+function getComprovanteUrl(path) {
+    if (!path) return null;
+    let clean = path.trim().replace(/^comprovantes\//, '').replace(/^\//, '');
+    const { data } = supabaseClient.storage.from('comprovantes').getPublicUrl(clean);
+    return data?.publicUrl || null;
+}
 
-        function viewImage(url) {
-            const modalImg = document.getElementById('modal-image');
-            const modal = document.getElementById('image-modal');
-            
-            modalImg.src = url;
-            modal.classList.add('active');
-        }
-
-        function closeImageModal() {
-            const modal = document.getElementById('image-modal');
-            modal.classList.remove('active');
-            document.getElementById('modal-image').src = '';
-        }
-
-        async function aprovarPedido(pedidoId) {
-            if (!confirm('✅ Confirmar aprovação deste pedido?\n\nOs créditos já foram liberados automaticamente.\nEsta ação apenas marcará o pedido como aprovado definitivamente.')) {
-                return;
-            }
-
-            const obs = document.getElementById(`obs-${pedidoId}`).value;
-
-            try {
-                const { error } = await supabaseClient
-                    .from('pedidos')
-                    .update({
-                        status: 'aprovado',
-                        aprovado_em: new Date().toISOString(),
-                        observacoes: obs || null
-                    })
-                    .eq('id', pedidoId);
-
-                if (error) throw error;
-
-                alert('✅ Pedido aprovado com sucesso!\n\nO revendedor já pode usar os créditos normalmente.');
-                await loadPedidos();
-
-            } catch (error) {
-                alert('❌ Erro ao aprovar pedido: ' + error.message);
-                console.error('Erro:', error);
-            }
-        }
-
- async function rejeitarPedido(pedidoId, revendedorId, creditos) {
-    const motivo = prompt('⚠️ Motivo da rejeição:\n\n(Esta informação será registrada para controle)');
-    if (!motivo || motivo.trim() === '') {
-        alert('É necessário informar um motivo para rejeição.');
+function renderComprovante(url, id) {
+    const el = document.getElementById(`comp-${id}`);
+    if (!el) return;
+    if (!url) {
+        el.innerHTML = `<div style="color:#ff6b6b;">⚠️ Comprovante não disponível</div>`;
         return;
     }
+    el.innerHTML = `
+        <div class="info-label" style="color:#ffd700; margin-bottom:8px;">📄 Comprovante de Pagamento</div>
+        <img src="${url}" onclick="viewImage('${url}')" alt="Comprovante">
+        <div style="font-size:12px; color:#aaa; margin-top:6px;">Clique para ampliar</div>
+    `;
+}
 
-    if (!confirm(`⚠️ CONFIRMAR REJEIÇÃO\n\nEsta ação irá:\n✗ Rejeitar o pedido\n✗ Remover ${creditos} crédito(s) do revendedor\n\nDeseja continuar?`)) {
-        return;
-    }
+function viewImage(url) {
+    document.getElementById('modal-image').src = url;
+    document.getElementById('image-modal').classList.add('active');
+}
+function closeImageModal() {
+    document.getElementById('image-modal').classList.remove('active');
+    document.getElementById('modal-image').src = '';
+}
 
-try {
-    console.log('🔍 Buscando revendedor ID:', revendedorId);
-    
-    // 1. Buscar dados do revendedor (SEM .single())
-    const { data: revendedorData, error: fetchError } = await supabaseClient
-        .from('revendedores')
-        .select('id, creditos, nome, email')
-        .eq('id', revendedorId);
+async function aprovarPedido(pedidoId) {
+    if (!confirm('Confirmar aprovação deste pedido?')) return;
+    const obs = document.getElementById(`obs-${pedidoId}`).value;
+    const { error } = await supabaseClient.from('pedidos').update({
+        status: 'aprovado',
+        aprovado_em: new Date().toISOString(),
+        observacoes: obs || null
+    }).eq('id', pedidoId);
 
-    console.log('📦 Resultado da busca:', revendedorData);
+    if (error) return alert('Erro: ' + error.message);
+    showToast('✅ Pedido aprovado!');
+    loadPedidos();
+}
 
-    if (fetchError) {
-        console.error('❌ Erro ao buscar revendedor:', fetchError);
-        throw new Error('Erro ao buscar revendedor: ' + fetchError.message);
-    }
+async function rejeitarPedido(pedidoId, revendedorId, creditos, tipo, pinAlvo, conexoesQtd) {
+    const motivo = prompt('Motivo da rejeição:');
+    if (!motivo || !motivo.trim()) return alert('Informe um motivo!');
+    if (!confirm('Confirmar rejeição e estorno?')) return;
 
-    // Verificar se encontrou algum resultado
-    if (!revendedorData || revendedorData.length === 0) {
-        console.error('❌ Array vazio - Revendedor não existe!');
-        alert(
-            '❌ ERRO: Revendedor não encontrado!\n\n' +
-            'ID buscado: ' + revendedorId + '\n\n' +
-            'O revendedor pode ter sido deletado do banco de dados.\n' +
-            'Não é possível processar este pedido.'
-        );
-        return;
-    }
+    try {
+        const { data: revData } = await supabaseClient
+            .from('revendedores').select('*').eq('id', revendedorId).limit(1);
+        if (!revData || !revData.length) return alert('Revendedor não encontrado!');
+        const rev = revData[0];
 
-    // Pegar o primeiro (e único) resultado
-    const revendedor = revendedorData[0];
+        // Se for pedido de créditos, remove créditos e opcionalmente PINs recentes
+        if (tipo !== 'conexao') {
+            const trintaMin = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+            const { data: pinsRecentes } = await supabaseClient
+                .from('pins_gerados').select('*')
+                .eq('revendedor_id', revendedorId)
+                .gte('created_at', trintaMin)
+                .limit(creditos);
 
-    // Verificação extra de segurança
-    if (!revendedor || !revendedor.nome) {
-        console.error('❌ Objeto revendedor inválido:', revendedor);
-        alert('❌ ERRO: Dados do revendedor estão corrompidos!');
-        return;
-    }
-
-    console.log('✅ Revendedor encontrado:', revendedor.nome);
-    console.log('💰 Créditos atuais:', revendedor.creditos);
-    console.log('➖ Créditos a remover:', creditos);
-
-
-        // 2. Buscar PINs gerados recentemente (últimos 30 minutos)
-        const trintaMinutosAtras = new Date(Date.now() - 30 * 60 * 1000).toISOString();
-        
-        const { data: pinsRecentes, error: pinsError } = await supabaseClient
-            .from('pins_gerados')
-            .select('*')
-            .eq('revendedor_id', revendedorId)
-            .gte('created_at', trintaMinutosAtras)
-            .order('created_at', { ascending: false })
-            .limit(creditos);
-
-        if (pinsError) throw pinsError;
-
-        console.log('PINs recentes encontrados:', pinsRecentes?.length || 0);
-
-        let pinsExcluidos = 0;
-
-        // 3. Se encontrou PINs recentes, perguntar se quer excluir
-        if (pinsRecentes && pinsRecentes.length > 0) {
-            const listaPins = pinsRecentes.map(p => 
-                `  • PIN: ${p.pin} - Cliente: ${p.nome_cliente || 'Sem nome'} - Criado: ${new Date(p.created_at).toLocaleString('pt-BR')}`
-            ).join('\n');
-
-            const confirmarExclusao = confirm(
-                `⚠️ ATENÇÃO - PINs RECENTES DETECTADOS!\n\n` +
-                `Foram encontrados ${pinsRecentes.length} PIN(s) gerado(s) nos últimos 30 minutos:\n\n` +
-                `${listaPins}\n\n` +
-                `🗑️ Deseja EXCLUIR esses PINs?\n\n` +
-                `(Recomendado se o cliente usou os créditos antes da aprovação)`
-            );
-
-            if (confirmarExclusao) {
-                for (const pin of pinsRecentes) {
-                    try {
-                        console.log(`🗑️ Excluindo PIN ${pin.pin}...`);
-
-                        // Excluir do Supabase
-                        const { error: deleteSupaError } = await supabaseClient
-                            .from('pins_gerados')
-                            .delete()
-                            .eq('id', pin.id);
-
-                        if (deleteSupaError) {
-                            console.error('Erro ao excluir do Supabase:', deleteSupaError);
-                            continue;
-                        }
-
-                        console.log(`✅ PIN ${pin.pin} excluído do Supabase`);
-
-                        // Excluir do Firebase
-                        const firestoreUrl = `https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${pin.pin}?key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`;
-                        
-                        const response = await fetch(firestoreUrl, { method: 'DELETE' });
-
-                        if (response.ok) {
-                            console.log(`✅ PIN ${pin.pin} excluído do Firebase`);
-                            pinsExcluidos++;
-                        } else {
-                            console.error(`Erro ao excluir PIN ${pin.pin} do Firebase`);
-                        }
-
-                    } catch (err) {
-                        console.error(`Erro ao excluir PIN ${pin.pin}:`, err);
+            if (pinsRecentes && pinsRecentes.length) {
+                const lista = pinsRecentes.map(p => `• ${p.pin} (${p.nome_cliente || 'Sem nome'})`).join('\n');
+                if (confirm(`PINs recentes encontrados:\n${lista}\n\nDeseja excluí-los?`)) {
+                    for (const pin of pinsRecentes) {
+                        await supabaseClient.from('pins_gerados').delete().eq('id', pin.id);
+                        await fetch(`https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${pin.pin}?key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`, { method: 'DELETE' }).catch(()=>{});
                     }
                 }
+            }
 
-                console.log(`✅ Total de PINs excluídos: ${pinsExcluidos}`);
+            await supabaseClient.from('revendedores')
+                .update({ creditos: Math.max(0, (rev.creditos || 0) - creditos) })
+                .eq('id', revendedorId);
+        } else {
+            // Pedido de conexão extra: subtrai conexões do PIN alvo
+            const { data: pinData } = await supabaseClient
+                .from('pins_gerados').select('*')
+                .eq('revendedor_id', revendedorId)
+                .eq('pin', pinAlvo).limit(1);
+            if (pinData && pinData.length) {
+                const pin = pinData[0];
+                const novasConexoes = Math.max(1, (pin.conexoes || 1) - conexoesQtd);
+                await supabaseClient.from('pins_gerados').update({ conexoes: novasConexoes }).eq('id', pin.id);
+                // Atualiza Firebase
+                await fetch(`https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${pinAlvo}?updateMask.fieldPaths=connections&key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ fields: { connections: { integerValue: String(novasConexoes) } } })
+                }).catch(()=>{});
             }
         }
 
-        // 4. Atualizar status do pedido para rejeitado
-        const { error: pedidoError } = await supabaseClient
-            .from('pedidos')
-            .update({
-                status: 'rejeitado',
-                observacoes: motivo,
-                rejeitado_em: new Date().toISOString()
-            })
-            .eq('id', pedidoId);
+        await supabaseClient.from('pedidos').update({
+            status: 'rejeitado',
+            observacoes: motivo,
+            rejeitado_em: new Date().toISOString()
+        }).eq('id', pedidoId);
 
-        if (pedidoError) throw pedidoError;
-
-        // 5. Remover créditos
-        const novosCreditos = Math.max(0, revendedor.creditos - creditos);
-        
-        const { error: creditoError } = await supabaseClient
-            .from('revendedores')
-            .update({ creditos: novosCreditos })
-            .eq('id', revendedorId);
-
-        if (creditoError) throw creditoError;
-
-        // 6. Mensagem de sucesso
-        alert(
-            `✅ PEDIDO REJEITADO COM SUCESSO!\n\n` +
-            `📊 Resumo da ação:\n` +
-            `• Revendedor: ${revendedor.nome}\n` +
-            `• Créditos removidos: ${creditos}\n` +
-            `• Saldo atual: ${novosCreditos} crédito(s)\n` +
-            (pinsExcluidos > 0 ? `• PINs excluídos: ${pinsExcluidos}\n` : '') +
-            `\n📝 Motivo: ${motivo}`
-        );
-
-        await loadPedidos();
-
-    } catch (error) {
-        alert('❌ Erro ao rejeitar pedido: ' + error.message);
-        console.error('Erro completo:', error);
+        showToast('❌ Pedido rejeitado e estornado!');
+        loadPedidos();
+    } catch (err) {
+        alert('Erro ao rejeitar: ' + err.message);
     }
 }
 
+// ==================== CLIENTES / REVENDEDORES ====================
+async function loadClientesAdmin() {
+    const tbody = document.getElementById('clientes-admin-tbody');
+    const { data, error } = await supabaseClient
+        .from('revendedores')
+        .select('*')
+        .order('nome', { ascending: true });
 
-        init();
-    </script>
+    if (error || !data) {
+        tbody.innerHTML = `<tr><td colspan="6">Erro ao carregar clientes</td></tr>`;
+        return;
+    }
+
+    if (!data.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;">Nenhum cliente cadastrado</td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = data.map(rev => {
+        const tipo = rev.tipo_cliente || 'comum';
+        return `
+            <tr>
+                <td><strong style="color:#ffd700;">${rev.nome}</strong></td>
+                <td>${rev.email}</td>
+                <td>${rev.whatsapp || '-'}</td>
+                <td><strong style="color:#ffd700;">${rev.creditos || 0}</strong></td>
+                <td>
+                    <span class="badge ${tipo === 'especial' ? 'badge-especial' : 'badge-comum'}">
+                        ${tipo === 'especial' ? '⭐ ESPECIAL' : 'COMUM'}
+                    </span>
+                </td>
+                <td>
+                    <button class="btn btn-gold btn-small" onclick="toggleTipoCliente('${rev.id}', '${tipo}')">
+                        ${tipo === 'especial' ? 'Tornar Comum' : 'Tornar Especial'}
+                    </button>
+                    <button class="btn btn-approve btn-small" onclick="ajustarCreditos('${rev.id}', ${rev.creditos || 0})">
+                        💰 Créditos
+                    </button>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+async function toggleTipoCliente(revId, tipoAtual) {
+    const novoTipo = tipoAtual === 'especial' ? 'comum' : 'especial';
+    if (!confirm(`Alterar este cliente para ${novoTipo.toUpperCase()}?`)) return;
+    const { error } = await supabaseClient.from('revendedores').update({ tipo_cliente: novoTipo }).eq('id', revId);
+    if (error) return alert('Erro: ' + error.message);
+    showToast(`✅ Cliente agora é ${novoTipo.toUpperCase()}`);
+    loadClientesAdmin();
+}
+
+async function ajustarCreditos(revId, atual) {
+    const novo = prompt('Definir novo saldo de créditos:', atual);
+    if (novo === null) return;
+    const val = parseInt(novo);
+    if (isNaN(val) || val < 0) return alert('Valor inválido');
+    const { error } = await supabaseClient.from('revendedores').update({ creditos: val }).eq('id', revId);
+    if (error) return alert('Erro: ' + error.message);
+    showToast('✅ Créditos atualizados!');
+    loadClientesAdmin();
+}
+
+// ==================== PACOTES ====================
+async function loadPacotes() {
+    const tbody = document.getElementById('pacotes-tbody');
+    const { data } = await supabaseClient.from('pacotes_creditos').select('*').order('ordem', { ascending: true });
+    if (!data || !data.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;">Nenhum pacote cadastrado</td></tr>`;
+        return;
+    }
+    tbody.innerHTML = data.map(p => `
+        <tr>
+            <td>#${p.id}</td>
+            <td><strong style="color:#ffd700;">${p.creditos}</strong></td>
+            <td>R$ ${parseFloat(p.preco).toFixed(2).replace('.', ',')}</td>
+            <td>${p.popular ? '⭐ SIM' : 'Não'}</td>
+            <td>${p.ativo ? '✅ Ativo' : '❌ Inativo'}</td>
+            <td>
+                <button class="btn btn-gold btn-small" onclick="togglePacoteAtivo('${p.id}', ${p.ativo})">${p.ativo ? 'Desativar' : 'Ativar'}</button>
+                <button class="btn btn-reject btn-small" onclick="excluirPacote('${p.id}')">Excluir</button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+async function addPacote() {
+    const creditos = parseInt(document.getElementById('pkg-creditos').value);
+    const preco = parseFloat(document.getElementById('pkg-preco').value);
+    const ordem = parseInt(document.getElementById('pkg-ordem').value) || 1;
+    const popular = document.getElementById('pkg-popular').value === 'true';
+
+    if (!creditos || isNaN(preco)) return alert('Preencha créditos e preço corretamente');
+
+    const { error } = await supabaseClient.from('pacotes_creditos').insert([{
+        creditos, preco, popular, ativo: true, ordem
+    }]);
+    if (error) return alert('Erro: ' + error.message);
+    showToast('✅ Pacote adicionado!');
+    document.getElementById('pkg-creditos').value = '';
+    document.getElementById('pkg-preco').value = '';
+    loadPacotes();
+}
+
+async function togglePacoteAtivo(id, ativo) {
+    await supabaseClient.from('pacotes_creditos').update({ ativo: !ativo }).eq('id', id);
+    loadPacotes();
+}
+async function excluirPacote(id) {
+    if (!confirm('Excluir este pacote?')) return;
+    await supabaseClient.from('pacotes_creditos').delete().eq('id', id);
+    loadPacotes();
+}
+
+// ==================== PLANOS DE PIN ====================
+async function loadPlanos() {
+    const tbody = document.getElementById('planos-tbody');
+    const { data } = await supabaseClient.from('planos_pin').select('*').order('meses', { ascending: true });
+    if (!data || !data.length) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;">Nenhum plano cadastrado</td></tr>`;
+        return;
+    }
+    tbody.innerHTML = data.map(p => `
+        <tr>
+            <td>#${p.id}</td>
+            <td><strong style="color:#ffd700;">${p.meses} mês(es)</strong></td>
+            <td>${p.creditos_custo} crédito(s)</td>
+            <td>${p.ativo ? '✅ Ativo' : '❌ Inativo'}</td>
+            <td>
+                <button class="btn btn-gold btn-small" onclick="togglePlanoAtivo('${p.id}', ${p.ativo})">${p.ativo ? 'Desativar' : 'Ativar'}</button>
+                <button class="btn btn-reject btn-small" onclick="excluirPlano('${p.id}')">Excluir</button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+async function addPlanoPin() {
+    const meses = parseInt(document.getElementById('plano-meses').value);
+    const creditos_custo = parseInt(document.getElementById('plano-creditos').value);
+    if (!meses || isNaN(creditos_custo)) return alert('Preencha meses e custo em créditos');
+    const { error } = await supabaseClient.from('planos_pin').insert([{ meses, creditos_custo, ativo: true }]);
+    if (error) return alert('Erro: ' + error.message);
+    showToast('✅ Plano adicionado!');
+    document.getElementById('plano-meses').value = '';
+    document.getElementById('plano-creditos').value = '';
+    loadPlanos();
+}
+
+async function togglePlanoAtivo(id, ativo) {
+    await supabaseClient.from('planos_pin').update({ ativo: !ativo }).eq('id', id);
+    loadPlanos();
+}
+async function excluirPlano(id) {
+    if (!confirm('Excluir este plano?')) return;
+    await supabaseClient.from('planos_pin').delete().eq('id', id);
+    loadPlanos();
+}
+
+// Init
+loadAll();
+setInterval(loadPedidos, 15000);
+</script>
 </body>
 </html>
