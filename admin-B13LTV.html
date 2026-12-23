@@ -721,11 +721,16 @@ async function rejeitarPedido(pedidoId, revendedorId, creditos, tipo, pinAlvo, c
                 const pin = pinData[0];
                 const novasConexoes = Math.max(1, (pin.conexoes || 1) - conexoesQtd);
                 await supabaseClient.from('pins_gerados').update({ conexoes: novasConexoes }).eq('id', pin.id);
-                await fetch(`https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${pinAlvo}?updateMask.fieldPaths=connections&key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`, {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ fields: { connections: { integerValue: String(novasConexoes) } } })
-                }).catch(()=>{});
+                await fetch(`https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${pinAlvo}?updateMask.fieldPaths=maxDevices&updateMask.fieldPaths=updatedAt&key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+        fields: {
+            maxDevices: { doubleValue: Number(novasConexoes) },
+            updatedAt: { timestampValue: new Date().toISOString() }
+        }
+    })
+}).catch(()=>{});
             }
         }
 
