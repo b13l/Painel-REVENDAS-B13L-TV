@@ -98,7 +98,7 @@
             font-size: 22px;
         }
 
-        .pedido-card, .item-card {
+        .pedido-card {
             background: rgba(0, 0, 0, 0.85);
             border: 2px solid #00ff00;
             padding: 20px;
@@ -283,15 +283,15 @@
         <h1>🔐 B13L TV - Painel Administrativo</h1>
         <p>Controle total: Pedidos, Clientes, Pacotes, Conexões e PIX</p>
     </div>
-    <button class="btn btn-gold btn-small" onclick="loadAll()">🔄 Atualizar Tudo</button>
+    <button type="button" class="btn btn-gold btn-small" onclick="loadAll()">🔄 Atualizar Tudo</button>
 </div>
 
 <div class="nav-tabs">
-    <button class="nav-tab active" data-tab="tab-pedidos">📦 Pedidos Pendentes</button>
-    <button class="nav-tab" data-tab="tab-clientes">👥 Clientes / Revendedores</button>
-    <button class="nav-tab" data-tab="tab-pacotes">💳 Pacotes de Créditos</button>
-    <button class="nav-tab" data-tab="tab-planos">🔌 Planos & Conexões</button>
-    <button class="nav-tab" data-tab="tab-config">⚙️ PIX & Configurações</button>
+    <button type="button" class="nav-tab active" data-tab="tab-pedidos">📦 Pedidos Pendentes</button>
+    <button type="button" class="nav-tab" data-tab="tab-clientes">👥 Clientes / Revendedores</button>
+    <button type="button" class="nav-tab" data-tab="tab-pacotes">💳 Pacotes de Créditos</button>
+    <button type="button" class="nav-tab" data-tab="tab-planos">🔌 Planos & Conexões</button>
+    <button type="button" class="nav-tab" data-tab="tab-config">⚙️ PIX & Configurações</button>
 </div>
 
 <!-- ABA 1: PEDIDOS -->
@@ -324,7 +324,7 @@
     <div class="panel-box">
         <h2>Gerenciar Clientes / Revendedores</h2>
         <p style="color:#00ff00; margin-bottom:15px; font-size:14px;">
-            Defina se o cliente é <strong>Comum</strong> (compra créditos) ou <strong>Especial</strong> (gera até 100 PINs/dia grátis, sem aba de comprar créditos; paga PIX apenas para adicionar conexões extras nos PINs).
+            Defina se o cliente é <strong>Comum</strong> (compra créditos) ou <strong>Especial</strong> (gera até 100 PINs/dia grátis, sem aba de comprar créditos; paga PIX apenas para adicionar/manter conexões extras nos PINs).
         </p>
         <div style="overflow-x:auto;">
             <table id="clientes-admin-table">
@@ -371,7 +371,7 @@
                 </select>
             </div>
         </div>
-        <button class="btn btn-approve" onclick="addPacote()">➕ Adicionar Pacote</button>
+        <button type="button" class="btn btn-approve" onclick="addPacote()">➕ Adicionar Pacote</button>
     </div>
 
     <div class="panel-box">
@@ -397,7 +397,7 @@
 <!-- ABA 4: PLANOS & CONEXÕES -->
 <div id="tab-planos" class="tab-section">
     <div class="panel-box">
-        <h2>Custos de Conexão (Adicionar Conexões ao PIN)</h2>
+        <h2>Custos de Conexão (Adicionar / Manter Conexões no PIN)</h2>
         <div class="form-grid">
             <div class="form-group">
                 <label>Custo por Conexão em Créditos (Cliente Comum)</label>
@@ -412,7 +412,7 @@
                 <input type="number" id="cfg-limite-especial" min="1" value="100">
             </div>
         </div>
-        <button class="btn btn-approve" onclick="salvarConfiguracoes()">💾 Salvar Custos e Limites</button>
+        <button type="button" class="btn btn-approve" onclick="salvarConfiguracoes()">💾 Salvar Custos e Limites</button>
     </div>
 
     <div class="panel-box">
@@ -427,7 +427,7 @@
                 <input type="number" id="plano-creditos" min="0" placeholder="Ex: 4">
             </div>
         </div>
-        <button class="btn btn-approve" onclick="addPlanoPin()">➕ Adicionar Plano</button>
+        <button type="button" class="btn btn-approve" onclick="addPlanoPin()">➕ Adicionar Plano</button>
     </div>
 
     <div class="panel-box">
@@ -471,13 +471,13 @@
                 <input type="text" id="cfg-whatsapp" placeholder="https://wa.me/...">
             </div>
         </div>
-        <button class="btn btn-approve" onclick="salvarConfiguracoes()">💾 Salvar Configurações PIX</button>
+        <button type="button" class="btn btn-approve" onclick="salvarConfiguracoes()">💾 Salvar Configurações PIX</button>
     </div>
 </div>
 
 <!-- MODAL IMAGEM -->
-<div id="image-modal" class="modal">
-    <button class="close-modal" onclick="closeImageModal()">✕</button>
+<div id="image-modal" class="modal" onclick="if(event.target===this) closeImageModal()">
+    <button type="button" class="close-modal" onclick="closeImageModal()">✕</button>
     <div class="modal-content">
         <img id="modal-image" src="" alt="Comprovante">
     </div>
@@ -499,7 +499,6 @@ function showToast(msg) {
     setTimeout(() => { t.style.display = 'none'; }, 3000);
 }
 
-// Navegação entre abas (recarrega a aba ao clicar)
 document.querySelectorAll('.nav-tab').forEach(tab => {
     tab.addEventListener('click', () => {
         document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
@@ -624,8 +623,8 @@ async function loadPedidos() {
                     <textarea id="obs-${pedido.id}" placeholder="Motivo ou observação..."></textarea>
                 </div>
                 <div class="actions">
-                    <button class="btn btn-approve" onclick="aprovarPedido('${pedido.id}')">✅ Confirmar Aprovação</button>
-                    <button class="btn btn-reject" onclick="rejeitarPedido('${pedido.id}', '${pedido.revendedor_id}', ${pedido.creditos || 0}, '${pedido.tipo || 'creditos'}', '${pedido.pin_alvo || ''}', ${pedido.conexoes_qtd || 0})">❌ Rejeitar</button>
+                    <button type="button" class="btn btn-approve" onclick="aprovarPedido('${pedido.id}')">✅ Confirmar Aprovação</button>
+                    <button type="button" class="btn btn-reject" onclick="rejeitarPedido('${pedido.id}', '${pedido.revendedor_id}', ${pedido.creditos || 0}, '${pedido.tipo || 'creditos'}', '${pedido.pin_alvo || ''}', ${pedido.conexoes_qtd || 0})">❌ Rejeitar</button>
                 </div>
             `;
             container.appendChild(card);
@@ -692,7 +691,6 @@ async function rejeitarPedido(pedidoId, revendedorId, creditos, tipo, pinAlvo, c
         const rev = revData[0];
 
         if (tipo !== 'conexao') {
-            // Pedido de créditos: remove créditos e pergunta se exclui PINs recentes
             const trintaMin = new Date(Date.now() - 30 * 60 * 1000).toISOString();
             const { data: pinsRecentes } = await supabaseClient
                 .from('pins_gerados').select('*')
@@ -717,7 +715,6 @@ async function rejeitarPedido(pedidoId, revendedorId, creditos, tipo, pinAlvo, c
                 .update({ creditos: Math.max(0, (rev.creditos || 0) - creditos) })
                 .eq('id', revendedorId);
         } else {
-            // Pedido de conexão: devolve conexões do PIN alvo no Supabase e no Firebase (maxDevices)
             const { data: pinData } = await supabaseClient
                 .from('pins_gerados').select('*')
                 .eq('revendedor_id', revendedorId)
@@ -777,7 +774,6 @@ async function loadClientesAdmin() {
         return;
     }
 
-    // Ordena pelo nome no JS para garantir que todos apareçam
     const lista = [...data].sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
 
     tbody.innerHTML = lista.map(rev => {
@@ -794,10 +790,10 @@ async function loadClientesAdmin() {
                     </span>
                 </td>
                 <td>
-                    <button class="btn btn-gold btn-small" onclick="toggleTipoCliente('${rev.id}', '${tipo}')">
+                    <button type="button" class="btn btn-gold btn-small" onclick="toggleTipoCliente('${rev.id}', '${tipo}')">
                         ${tipo === 'especial' ? 'Tornar Comum' : 'Tornar Especial'}
                     </button>
-                    <button class="btn btn-approve btn-small" onclick="ajustarCreditos('${rev.id}', ${rev.creditos || 0})">
+                    <button type="button" class="btn btn-approve btn-small" onclick="ajustarCreditos('${rev.id}', ${rev.creditos || 0})">
                         💰 Créditos
                     </button>
                 </td>
@@ -842,8 +838,8 @@ async function loadPacotes() {
             <td>${p.popular ? '⭐ SIM' : 'Não'}</td>
             <td>${p.ativo ? '✅ Ativo' : '❌ Inativo'}</td>
             <td>
-                <button class="btn btn-gold btn-small" onclick="togglePacoteAtivo('${p.id}', ${p.ativo})">${p.ativo ? 'Desativar' : 'Ativar'}</button>
-                <button class="btn btn-reject btn-small" onclick="excluirPacote('${p.id}')">Excluir</button>
+                <button type="button" class="btn btn-gold btn-small" onclick="togglePacoteAtivo('${p.id}', ${p.ativo})">${p.ativo ? 'Desativar' : 'Ativar'}</button>
+                <button type="button" class="btn btn-reject btn-small" onclick="excluirPacote('${p.id}')">Excluir</button>
             </td>
         </tr>
     `).join('');
@@ -892,8 +888,8 @@ async function loadPlanos() {
             <td>${p.creditos_custo} crédito(s)</td>
             <td>${p.ativo ? '✅ Ativo' : '❌ Inativo'}</td>
             <td>
-                <button class="btn btn-gold btn-small" onclick="togglePlanoAtivo('${p.id}', ${p.ativo})">${p.ativo ? 'Desativar' : 'Ativar'}</button>
-                <button class="btn btn-reject btn-small" onclick="excluirPlano('${p.id}')">Excluir</button>
+                <button type="button" class="btn btn-gold btn-small" onclick="togglePlanoAtivo('${p.id}', ${p.ativo})">${p.ativo ? 'Desativar' : 'Ativar'}</button>
+                <button type="button" class="btn btn-reject btn-small" onclick="excluirPlano('${p.id}')">Excluir</button>
             </td>
         </tr>
     `).join('');
