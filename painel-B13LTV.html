@@ -426,7 +426,7 @@
         .action-btn-small.plan { background: #ff9800; border-color: #ff9800; color: #000; }
         .action-btn-small:disabled { opacity: 0.45; cursor: not-allowed; }
 
-        .quick-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; }
+        .quick-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 15px; }
         .action-btn-large {
             padding: 18px;
             background: var(--text-accent);
@@ -539,6 +539,27 @@
             text-align: center;
         }
 
+        .server-box {
+            background: rgba(0, 255, 0, 0.06);
+            border: 2px solid var(--border-gold);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 14px;
+        }
+        .server-box h3 {
+            color: var(--text-accent);
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+        .server-field {
+            font-size: 13px;
+            padding: 6px 0;
+            border-bottom: 1px dashed rgba(0,255,0,0.2);
+            word-break: break-all;
+        }
+        .server-field:last-child { border-bottom: none; }
+        .server-field strong { color: var(--text-accent); }
+
         .toast {
             position: fixed;
             bottom: 20px;
@@ -562,6 +583,137 @@
             box-shadow: 0 0 25px rgba(255,68,68,0.7);
         }
 
+        /* CHAT DE AJUDA AUTOMÁTICO */
+        .chat-fab {
+            position: fixed;
+            bottom: 20px;
+            right: 90px;
+            width: 58px;
+            height: 58px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #00ff00, #ffd700);
+            color: #000;
+            border: 2px solid #000;
+            font-size: 26px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 9990;
+            box-shadow: 0 0 20px rgba(0,255,0,0.7), 0 0 35px rgba(255,215,0,0.5);
+            padding: 0;
+            transition: transform 0.2s;
+        }
+        .chat-fab:hover { transform: scale(1.08); }
+
+        .chat-window {
+            position: fixed;
+            bottom: 88px;
+            right: 20px;
+            width: 360px;
+            max-width: calc(100vw - 30px);
+            height: 500px;
+            max-height: calc(100vh - 120px);
+            background: var(--bg-panel);
+            border: 2px solid var(--border-gold);
+            border-radius: 16px;
+            box-shadow: 0 0 35px var(--shadow-gold);
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            z-index: 9995;
+            color: var(--text-main);
+        }
+        .chat-window.active { display: flex; }
+
+        .chat-header {
+            background: linear-gradient(135deg, #00ff00, #ffd700);
+            color: #000;
+            padding: 12px 14px;
+            font-weight: 800;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+        }
+        .chat-header button {
+            width: auto;
+            padding: 2px 8px;
+            background: #000;
+            color: #ffd700;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 13px;
+        }
+        .chat-msg {
+            max-width: 88%;
+            padding: 9px 12px;
+            border-radius: 12px;
+            line-height: 1.45;
+            word-wrap: break-word;
+        }
+        .chat-msg.bot {
+            align-self: flex-start;
+            background: rgba(0, 255, 0, 0.1);
+            border: 1px solid var(--border-green);
+            color: var(--text-main);
+            border-bottom-left-radius: 4px;
+        }
+        .chat-msg.user {
+            align-self: flex-end;
+            background: var(--text-accent);
+            color: #000;
+            font-weight: 600;
+            border-bottom-right-radius: 4px;
+        }
+
+        .chat-quick {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 8px 10px;
+            border-top: 1px solid rgba(0,255,0,0.2);
+            max-height: 120px;
+            overflow-y: auto;
+        }
+        .chat-quick button {
+            width: auto;
+            padding: 6px 10px;
+            font-size: 11px;
+            background: rgba(255, 215, 0, 0.15);
+            border: 1px solid var(--border-gold);
+            color: var(--text-accent);
+            border-radius: 14px;
+            font-weight: 600;
+        }
+
+        .chat-input-area {
+            display: flex;
+            gap: 6px;
+            padding: 8px;
+            border-top: 1px solid rgba(0,255,0,0.2);
+            background: var(--bg-card);
+        }
+        .chat-input-area input {
+            flex: 1;
+            padding: 9px 11px;
+            font-size: 13px;
+        }
+        .chat-input-area button {
+            width: auto;
+            padding: 9px 14px;
+            font-size: 13px;
+        }
+
         @media (max-width: 768px) {
             .sidebar {
                 position: relative;
@@ -572,6 +724,8 @@
             }
             .dashboard.active { flex-direction: column; }
             .main-content { margin-left: 0; width: 100%; padding: 18px; }
+            .chat-fab { right: 20px; bottom: 90px; }
+            .chat-window { right: 10px; left: 10px; width: auto; bottom: 155px; }
         }
     </style>
 </head>
@@ -579,12 +733,26 @@
 
 <button id="installButton" type="button" style="display:none;position:fixed;bottom:20px;right:20px;z-index:9999;background:#ffd700;color:#000;border:none;width:56px;height:56px;border-radius:50%;font-weight:bold;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.3);font-size:22px;">📲</button>
 
-<!-- BANNER DE NOVA ATUALIZAÇÃO (aparece só quando houver versão nova) -->
 <button id="update-banner" type="button" onclick="aplicarAtualizacao()" class="update-banner" style="display:none;">
     🆕 NOVA ATUALIZAÇÃO DISPONÍVEL — CLIQUE PARA ATUALIZAR AGORA
 </button>
 
-<!-- TOAST -->
+<!-- CHAT DE AJUDA AUTOMÁTICO -->
+<button id="chat-fab" type="button" class="chat-fab" title="Chat de Ajuda Automático" onclick="toggleChatAjuda()">🤖</button>
+
+<div id="chat-window" class="chat-window">
+    <div class="chat-header">
+        <span>🤖 B13L TV - Ajuda Automática</span>
+        <button type="button" onclick="toggleChatAjuda()">✕</button>
+    </div>
+    <div id="chat-messages" class="chat-messages"></div>
+    <div id="chat-quick" class="chat-quick"></div>
+    <div class="chat-input-area">
+        <input type="text" id="chat-input" placeholder="Digite sua dúvida..." onkeydown="if(event.key==='Enter') enviarMensagemChat()">
+        <button type="button" onclick="enviarMensagemChat()">Enviar</button>
+    </div>
+</div>
+
 <div id="toast" class="toast"></div>
 
 <!-- LOGIN SCREEN -->
@@ -664,6 +832,7 @@
             <li class="menu-item active" data-page="dashboard-page">📊 Dashboard</li>
             <li class="menu-item" data-page="comprar-page" id="menu-comprar">💳 Comprar Créditos</li>
             <li class="menu-item" data-page="gerar-page">🔑 Gerar PIN</li>
+            <li class="menu-item" data-page="smarttv-page">📺 Dados Smart TV</li>
             <li class="menu-item" data-page="clientes-page">👥 Clientes Ativos</li>
             <li class="menu-item" onclick="toggleTheme()" id="theme-toggle-btn">☀️ Tema Claro</li>
             <li class="menu-item logout" id="logout-btn">🚪 Sair</li>
@@ -763,6 +932,7 @@
             <div class="quick-actions">
                 <button type="button" class="action-btn-large" id="quick-buy-btn" data-nav="comprar-page">💳 Comprar Créditos</button>
                 <button type="button" class="action-btn-large" data-nav="gerar-page">🔑 Gerar PIN</button>
+                <button type="button" class="action-btn-large" data-nav="smarttv-page">📺 Dados Smart TV / Apps</button>
                 <button type="button" class="action-btn-large" data-nav="clientes-page">👥 Ver Clientes</button>
             </div>
         </div>
@@ -806,6 +976,17 @@
                 </div>
             </div>
 
+            <!-- Atalho Smart TV dentro de Gerar PIN -->
+            <div class="card" style="max-width:600px; margin-top:20px; border-color:var(--border-gold);">
+                <div class="card-title">📺 Precisa configurar Smart TV ou outros aplicativos?</div>
+                <p style="font-size:13px; opacity:0.85; margin-bottom:12px;">
+                    Gere os dados dos servidores de Canais e Filmes/Séries (prioridade 1 do Firestore) para configurar Smart TV, TV Box ou apps não-Android.
+                </p>
+                <button type="button" onclick="navigateTo('smarttv-page')" style="background:#00ffff; color:#000;">
+                    📺 Gerar Dados para Smart TV / Apps
+                </button>
+            </div>
+
             <div class="header" style="margin-top:30px;"><h2>Últimos PINs Gerados</h2></div>
             <div class="table-wrap">
                 <table>
@@ -822,6 +1003,63 @@
                     </thead>
                     <tbody id="pins-tbody">
                         <tr><td colspan="7" style="text-align:center;">Nenhum PIN gerado ainda</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- PAGE SMART TV / APPS -->
+        <div id="smarttv-page" class="page">
+            <div class="header">
+                <h1>📺 Dados para Smart TV / Outros Apps</h1>
+                <p>Gere os dados dos servidores prioritários (Canais + Filmes e Séries) do Firestore</p>
+            </div>
+
+            <div class="card" style="max-width:680px;">
+                <div class="form-group">
+                    <label>Período de Acesso (meses)</label>
+                    <select id="smarttv-meses" onchange="atualizarCustoSmartTV()">
+                        <option value="1">1 Mês</option>
+                        <option value="2">2 Meses</option>
+                        <option value="3">3 Meses</option>
+                        <option value="4">4 Meses</option>
+                        <option value="5">5 Meses</option>
+                        <option value="6">6 Meses</option>
+                        <option value="7">7 Meses</option>
+                        <option value="8">8 Meses</option>
+                        <option value="9">9 Meses</option>
+                        <option value="10">10 Meses</option>
+                        <option value="11">11 Meses</option>
+                        <option value="12">12 Meses</option>
+                    </select>
+                </div>
+                <div id="smarttv-custo-info" style="margin-bottom:15px; font-size:14px; color:var(--text-accent); font-weight:600;"></div>
+                <button type="button" id="smarttv-generate-btn" onclick="gerarDadosSmartTV()">
+                    🔍 Buscar Servidores e Gerar Dados
+                </button>
+                <p style="font-size:12px; opacity:0.8; margin-top:10px;">
+                    Regra: cobrança igual à de créditos por mês (1 mês = 1 crédito, etc.) para <strong>Cliente Comum e Cliente Especial</strong>.
+                    Comum desconta créditos; Especial paga via PIX equivalente.
+                </p>
+            </div>
+
+            <div id="smarttv-result-container" style="max-width:680px; margin-top:20px;"></div>
+
+            <div class="header" style="margin-top:30px;"><h2>Histórico de Dados Smart TV Gerados</h2></div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Período</th>
+                            <th>Expira em</th>
+                            <th>Servidor Canais</th>
+                            <th>Servidor Filmes/Séries</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="smarttv-history-tbody">
+                        <tr><td colspan="6" style="text-align:center;">Nenhum dado gerado ainda</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -992,7 +1230,7 @@
 </div>
 
 <script>
-const APP_VERSION = '2026-12-23-v8';
+const APP_VERSION = '2026-12-23-v9';
 const SUPABASE_URL = 'https://qtxdxamzfgidlpokoxci.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF0eGR4YW16ZmdpZGxwb2tveGNpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjkxMDA4MDIsImV4cCI6MjA4NDY3NjgwMn0.AbrqLecxFhFOLJQLylNpDqR3PkORJkhUrsxLzdL4gWw';
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -1004,7 +1242,7 @@ let pacotesGlobal = [];
 let planosGlobal = [];
 let selectedCredits = 0;
 let selectedPrice = 0;
-let paymentMode = 'creditos';
+let paymentMode = 'creditos'; // 'creditos' | 'conexao' | 'renovacao_conexao' | 'smarttv'
 let conexaoPinTarget = null;
 let conexaoQtdTemp = 1;
 let paymentSubmitted = false;
@@ -1012,7 +1250,10 @@ let realtimeChannel = null;
 let refreshDebounce = null;
 let updateAvailable = false;
 
-// Estado diário do Cliente Especial
+// Estado temporário Smart TV
+let smartTvPending = null; // { meses, custoCreditos, custoReais, live, vod, expDate }
+let smartTvLastResult = null;
+
 let dailyState = {
     pinsHojeTotal: 0,
     pinsHojeVitalicio: 0,
@@ -1023,7 +1264,7 @@ let dailyState = {
 };
 
 const LIFETIME_MONTHS = 300000;
-const LIFETIME_ISO = '2039-12-31T03:00:00.000Z'; // 31/12/2039 00:00 UTC-3
+const LIFETIME_ISO = '2039-12-31T03:00:00.000Z';
 
 function isLifetimePlan(meses) {
     return Number(meses) >= 1000;
@@ -1034,8 +1275,7 @@ function formatPlanName(meses, short = false) {
 }
 function formatExpiryDate(pin) {
     if (isLifetimePlan(pin.duracao_meses)) return 'Sem expiração';
-    const d = new Date(pin.data_expiracao);
-    return d.toLocaleDateString('pt-BR');
+    return new Date(pin.data_expiracao).toLocaleDateString('pt-BR');
 }
 function formatExpiryDays(pin) {
     if (isLifetimePlan(pin.duracao_meses)) return 'Sem expiração';
@@ -1043,9 +1283,7 @@ function formatExpiryDays(pin) {
     const dias = Math.ceil((exp - new Date()) / (1000 * 60 * 60 * 24));
     return dias > 0 ? `${dias} dias` : 'Expirado';
 }
-function getLifetimeExpiryIso() {
-    return LIFETIME_ISO;
-}
+function getLifetimeExpiryIso() { return LIFETIME_ISO; }
 
 // ==================== TOAST ====================
 let toastTimer = null;
@@ -1056,6 +1294,207 @@ function showToast(msg, warn = false) {
     t.style.display = 'block';
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { t.style.display = 'none'; }, 3800);
+}
+
+// ==================== CHAT DE AJUDA AUTOMÁTICO ====================
+const CHAT_FAQS = [
+    {
+        label: '⭐ Comum x Especial',
+        keywords: ['comum', 'especial', 'diferenca', 'diferença', 'tipo', 'conta', 'vip'],
+        answer: () => `⭐ <b>Diferença entre Cliente Comum e Cliente Especial:</b><br><br>
+        <b>👤 Cliente Comum:</b><br>
+        • Compra créditos em "Comprar Créditos" via PIX.<br>
+        • Gasta créditos para gerar PIN, renovar, alterar plano, conexões extras e dados Smart TV.<br>
+        • Pode gerar PIN Vitalício ilimitado desde que tenha créditos.<br><br>
+        <b>⭐ Cliente Especial:</b><br>
+        • NÃO compra créditos (aba oculta).<br>
+        • Gera PINs gratuitamente até o limite diário (atual: <b>${dailyState.limiteTotal}/dia</b>, reseta às 00:00).<br>
+        • PIN Vitalício tem limite diário específico (atual: <b>${dailyState.limiteVitalicio}/dia</b>).<br>
+        • Paga PIX para adicionar/manter conexões extras e também para gerar dados Smart TV (regra igual à de créditos, não é grátis).`
+    },
+    {
+        label: '📺 Dados Smart TV',
+        keywords: ['smart', 'tv', 'servidor', 'servidores', 'canais', 'filmes', 'series', 'séries', 'vod', 'live', 'dns', 'portal', 'configurar'],
+        answer: () => `📺 <b>Dados para Smart TV / Outros Apps:</b><br>
+        • Vá em <b>Dados Smart TV</b> (ou no atalho dentro de Gerar PIN).<br>
+        • Escolha o período de <b>1 a 12 meses</b>.<br>
+        • O sistema busca no Firestore o servidor de <b>Canais (prioridade 1)</b> e o servidor de <b>Filmes e Séries (prioridade 1)</b>.<br>
+        • <b>Cobrança:</b> mesmo valor em créditos por mês (1 mês = 1 crédito, etc.) para Comum e Especial. Comum desconta créditos; Especial paga via PIX equivalente.<br>
+        • Após gerar, use o botão <b>📋 Copiar Dados</b> para configurar o app na TV.`
+    },
+    {
+        label: '🔑 Gerar PIN',
+        keywords: ['gerar', 'pin', 'criar', 'novo pin'],
+        answer: () => `🔑 <b>Como Gerar PIN:</b><br>
+        1. Vá no menu <b>Gerar PIN</b>.<br>
+        2. Escolha a duração (1, 2, 3, 6, 12, 24 meses ou Vitalício).<br>
+        3. Digite o nome do cliente (opcional) e clique em <b>Gerar PIN</b>.<br>
+        4. O PIN já é ativado no aplicativo automaticamente (Firebase) e aparece nos últimos PINs gerados. Use o botão <b>Copiar PIN</b>.`
+    },
+    {
+        label: '♾️ PIN Vitalício',
+        keywords: ['vitalicio', 'vitalício', 'sem expiracao', 'sem expiração', '2039', '300000'],
+        answer: () => `♾️ <b>PIN Vitalício:</b><br>
+        • Não expira no painel (aparece como "Sem expiração").<br>
+        • No Firestore/app é gravada a data limite de 31/12/2039.<br>
+        • <b>Cliente Especial</b> pode gerar no máximo <b>${dailyState.limiteVitalicio} Vitalícios por dia</b> (hoje restam ${dailyState.restantesVitalicio}).<br>
+        • <b>Cliente Comum</b> pode gerar quantos quiser, desde que pague os créditos definidos no plano.`
+    },
+    {
+        label: '➕ Conexões',
+        keywords: ['conexao', 'conexão', 'conexoes', 'conexões', 'device', 'tela', 'maxdevices'],
+        answer: () => isEspecial()
+            ? `➕ <b>Adicionar Conexão (Cliente Especial):</b><br>
+               Vá em <b>Clientes Ativos</b> → botão <b>➕ Conexão</b> no PIN desejado, informe a quantidade, clique para pagar via PIX (R$ ${parseFloat(configGlobal.custo_conexao_reais || 9).toFixed(2).replace('.', ',')} por conexão) e envie o comprovante. O limite de dispositivos é atualizado no Firebase automaticamente.`
+            : `➕ <b>Adicionar Conexão (Cliente Comum):</b><br>
+               Vá em <b>Clientes Ativos</b> → botão <b>➕ Conexão</b>, informe quantas conexões extras quer (custo: ${configGlobal.custo_conexao_creditos || 1} crédito por conexão) e confirme. Os créditos são descontados na hora e o app libera o novo limite de telas.`
+    },
+    {
+        label: '🔄 Alterar Plano',
+        keywords: ['alterar', 'plano', 'trocar', 'mudar', 'duracao', 'duração'],
+        answer: () => `🔄 <b>Alterar Plano do PIN:</b><br>
+        Em <b>Clientes Ativos</b>, clique em <b>🔄 Plano</b> no PIN desejado e escolha o novo plano.<br>
+        • A data de expiração e a duração mudam instantaneamente no painel e no Firebase.<br>
+        • Cliente Comum paga os créditos do novo plano; Cliente Especial é grátis (respeitando limite de vitalício/dia).`
+    },
+    {
+        label: '➕3d Confiança',
+        keywords: ['confianca', 'confiança', '3d', '3 dias', 'dias', 'bonus', 'bônus'],
+        answer: () => `➕3d <b>Dias de Confiança:</b><br>
+        • Disponível apenas quando faltam <b>5 dias ou menos</b> para o PIN vencer.<br>
+        • Pode ser usado <b>1 vez por mês por PIN</b>.<br>
+        • Ao confirmar, adiciona +3 dias grátis no Supabase e no Firebase.<br>
+        • PIN Vitalício não precisa desse bônus.`
+    },
+    {
+        label: '♻️ Renovar PIN',
+        keywords: ['renovar', 'renovacao', 'renovação', 'estender'],
+        answer: () => `♻️ <b>Renovar PIN:</b><br>
+        Em <b>Clientes Ativos</b>, clique em <b>Renovar</b>, digite os meses (ou 300000 para Vitalício).<br>
+        • Se o PIN tiver conexões extras, você escolhe manter todas (pagando o extra) ou renovar com apenas 1 conexão.<br>
+        • Cliente Comum desconta créditos; Cliente Especial renova grátis e só paga PIX se quiser manter conexões extras.`
+    },
+    {
+        label: '💳 Comprar Créditos / PIX',
+        keywords: ['comprar', 'credito', 'crédito', 'creditos', 'créditos', 'pix', 'pagamento', 'comprovante', 'pacote'],
+        answer: () => `💳 <b>Comprar Créditos (Cliente Comum):</b><br>
+        Vá em <b>Comprar Créditos</b>, escolha o pacote, copie a chave PIX (<b>${configGlobal.pix_chave || 'definida no painel'}</b>), pague e envie o comprovante com nome e CPF iguais ao pagamento.<br>
+        • Os créditos entram na hora no seu saldo; o Admin confirma o pedido depois.<br>
+        • Cliente Especial não precisa comprar créditos para gerar PINs; só usa PIX para conexões extras e dados Smart TV.`
+    },
+    {
+        label: '📲 Baixar App / TV',
+        keywords: ['baixar', 'app', 'aplicativo', 'apk', 'tv', 'downloader', 'celular', 'codigo', 'código'],
+        answer: () => `📲 <b>Baixar o Aplicativo:</b><br>
+        Clique em <b>Baixar Aplicativo</b> no menu lateral:<br>
+        • <b>Celular Android:</b> link direto do APK atualizado.<br>
+        • <b>Smart TV / TV Box:</b> use o app <b>Downloader</b> com o código <b>7588119</b>.<br>
+        • Em caso de dúvida, fale com o Suporte no WhatsApp pelo botão verde.`
+    },
+    {
+        label: '⚠️ Pedido Rejeitado',
+        keywords: ['rejeitado', 'rejeicao', 'rejeição', 'cancelado', 'nao aprovado', 'não aprovado'],
+        answer: () => `⚠️ <b>Pedido Rejeitado:</b><br>
+        Quando um comprovante é recusado pelo administrador, aparece uma janela vermelha com o PIN/item afetado, valor, data e o motivo. Se for pedido de créditos, os créditos adicionados são estornados. Se for conexão, as conexões extras são removidas do PIN. Se for Smart TV, o registro é marcado como rejeitado. Envie um novo comprovante válido ou fale com o Suporte.`
+    },
+    {
+        label: '🌗 Tema & Atualização',
+        keywords: ['tema', 'claro', 'escuro', 'atualizar', 'atualizacao', 'atualização', 'cache', 'banner', 'novo'],
+        answer: () => `🌗 <b>Tema e Atualização:</b><br>
+        • Use <b>☀️ Tema Claro / 🌙 Tema Escuro</b> no menu lateral para alternar.<br>
+        • Quando houver versão nova publicada, aparece um banner neon pulsante no topo: <b>🆕 NOVA ATUALIZAÇÃO DISPONÍVEL</b>. Basta clicar nele para limpar o cache e atualizar sozinho — você não precisa desinstalar o app.`
+    }
+];
+
+let chatInited = false;
+function initChatAjuda() {
+    if (chatInited) {
+        renderChatQuickButtons();
+        return;
+    }
+    chatInited = true;
+    renderChatQuickButtons();
+
+    const msgs = document.getElementById('chat-messages');
+    msgs.innerHTML = '';
+
+    const nome = revendedorData?.nome || 'revendedor';
+    const tipoTxt = isEspecial() ? '⭐ Cliente Especial' : 'Cliente Comum';
+    addChatMsg('bot', `Olá, <b>${nome}</b>! 👋<br>Sou o assistente automático do painel B13L TV.<br>Sua conta: <b>${tipoTxt}</b>.<br><br>Clique em uma pergunta abaixo ou digite sua dúvida (ex.: "diferença comum especial", "smart tv", "gerar pin", "conexão", "confiança", "pix", "vitalício", "baixar app").`);
+}
+
+function renderChatQuickButtons() {
+    const q = document.getElementById('chat-quick');
+    if (!q) return;
+    q.innerHTML = '';
+    CHAT_FAQS.forEach((faq, idx) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = faq.label;
+        b.onclick = () => responderChatFaq(idx);
+        q.appendChild(b);
+    });
+}
+
+function toggleChatAjuda() {
+    const win = document.getElementById('chat-window');
+    win.classList.toggle('active');
+    if (win.classList.contains('active')) {
+        initChatAjuda();
+        setTimeout(() => document.getElementById('chat-input')?.focus(), 100);
+    }
+}
+
+function addChatMsg(sender, html) {
+    const box = document.getElementById('chat-messages');
+    const div = document.createElement('div');
+    div.className = 'chat-msg ' + sender;
+    div.innerHTML = html;
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+}
+
+function responderChatFaq(idx) {
+    const faq = CHAT_FAQS[idx];
+    if (!faq) return;
+    addChatMsg('user', faq.label);
+    setTimeout(() => addChatMsg('bot', faq.answer()), 250);
+}
+
+function normalizarTexto(txt) {
+    return (txt || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+function enviarMensagemChat() {
+    const input = document.getElementById('chat-input');
+    const txt = input.value.trim();
+    if (!txt) return;
+    addChatMsg('user', txt);
+    input.value = '';
+
+    const norm = normalizarTexto(txt);
+    let best = null;
+    let bestScore = 0;
+
+    CHAT_FAQS.forEach(faq => {
+        let score = 0;
+        faq.keywords.forEach(k => {
+            const nk = normalizarTexto(k);
+            if (norm.includes(nk)) score += 2;
+        });
+        if (score > bestScore) {
+            bestScore = score;
+            best = faq;
+        }
+    });
+
+    setTimeout(() => {
+        if (best && bestScore > 0) {
+            addChatMsg('bot', best.answer());
+        } else {
+            addChatMsg('bot', `Não encontrei uma resposta exata para "<b>${txt}</b>".<br>Tente perguntar sobre: <b>comum x especial, smart tv, gerar pin, vitalício, conexão, alterar plano, +3d confiança, renovar, pix/créditos, baixar app, rejeitado ou tema/atualização</b>.<br>Ou fale com o Suporte no WhatsApp (botão verde no menu).`);
+        }
+    }, 300);
 }
 
 // ==================== DETECÇÃO DE NOVA ATUALIZAÇÃO ====================
@@ -1158,7 +1597,6 @@ async function init() {
         showLoginScreen();
     }
 
-    // Checar atualizações
     checkForUpdates();
     setInterval(checkForUpdates, 20000);
 
@@ -1199,6 +1637,9 @@ async function refreshAllData() {
         await loadPins();
         await loadClientes();
         await aplicarRegrasTipoCliente();
+        await atualizarCustoSmartTV();
+        await loadSmartTVHistory();
+        if (chatInited) renderChatQuickButtons();
     }
 }
 
@@ -1277,7 +1718,10 @@ async function loadDashboard() {
     await loadPins();
     await loadClientes();
     await aplicarRegrasTipoCliente();
+    await atualizarCustoSmartTV();
+    await loadSmartTVHistory();
     setupRealtime();
+    initChatAjuda();
 
     setTimeout(() => verificarPedidosRejeitados(), 1200);
     if (!window.intervalRejeicao) {
@@ -1285,7 +1729,7 @@ async function loadDashboard() {
     }
 }
 
-// ==================== REALTIME (INSTANTÂNEO) ====================
+// ==================== REALTIME ====================
 function setupRealtime() {
     if (realtimeChannel) {
         try { supabaseClient.removeChannel(realtimeChannel); } catch(e) {}
@@ -1301,6 +1745,7 @@ function setupRealtime() {
         .on('postgres_changes', { event: '*', schema: 'public', table: 'configuracoes' }, () => scheduleReload(20))
         .on('postgres_changes', { event: '*', schema: 'public', table: 'pacotes_creditos' }, () => scheduleReload(20))
         .on('postgres_changes', { event: '*', schema: 'public', table: 'planos_pin' }, () => scheduleReload(20))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'smarttv_configs' }, () => scheduleReload(20))
         .subscribe();
 }
 
@@ -1372,7 +1817,7 @@ async function aplicarRegrasTipoCliente() {
             <div class="special-banner">
                 ⭐ Você é um <strong>Cliente Especial</strong>: pode gerar até <strong>${dailyState.limiteTotal} PINs por dia</strong> gratuitamente (reseta às 00:00).<br>
                 🔑 PINs Vitalícios: máximo <strong>${dailyState.limiteVitalicio} por dia</strong> (já usados hoje: ${dailyState.pinsHojeVitalicio}/${dailyState.limiteVitalicio}).<br>
-                🔌 Conexões extras: R$ ${parseFloat(configGlobal.custo_conexao_reais || 9).toFixed(2).replace('.', ',')} por conexão via PIX.
+                🔌 Conexões extras e 📺 Dados Smart TV: cobrados via PIX (não entram no limite grátis).
             </div>
         `;
     } else {
@@ -1498,7 +1943,7 @@ async function loadExtraStats() {
             mesValor += val;
             if (p.tipo === 'conexao') {
                 mesConexoes += parseInt(p.conexoes_qtd || 0);
-            } else {
+            } else if (p.tipo !== 'smarttv') {
                 mesCreditos += parseInt(p.creditos || 0);
             }
         }
@@ -1680,9 +2125,6 @@ async function loadClientes() {
                 `;
             }
 
-            // Regra +3 dias de confiança:
-            // - Só quando faltar <= 5 dias e > 0
-            // - 1x por mês por PIN
             let graceBtn = '';
             if (!vida && diasRestantes > 0 && diasRestantes <= 5) {
                 const { usadoMes, dataUso } = checarUsoConfiancaMes(c);
@@ -1722,854 +2164,49 @@ async function loadClientes() {
     }
 }
 
-// ==================== ALTERAR PLANO & +3 DIAS CONFIANÇA ====================
-let alterarPlanoPinId = null;
-let alterarPlanoPinCode = null;
-
-function abrirModalAlterarPlano(pinId, pinCode, duracaoAtual) {
-    alterarPlanoPinId = pinId;
-    alterarPlanoPinCode = pinCode;
-    document.getElementById('plano-pin-code').textContent = pinCode;
-
-    const sel = document.getElementById('plano-select');
-    sel.innerHTML = planosGlobal.map(p => {
-        const label = formatPlanName(p.meses);
-        const custo = isEspecial() ? 'Grátis' : `${p.creditos_custo} crédito(s)`;
-        return `<option value="${p.meses}" ${Number(p.meses) === Number(duracaoAtual) ? 'selected' : ''}>
-            ${label} (${custo})
-        </option>`;
-    }).join('');
-
-    atualizarInfoModalPlano();
-    document.getElementById('modal-plano').classList.add('active');
+// ==================== SMART TV / APPS ====================
+function getSmartTvCustoCreditos(meses) {
+    const m = parseInt(meses) || 1;
+    const plano = planosGlobal.find(p => Number(p.meses) === m);
+    if (plano && plano.creditos_custo) return parseInt(plano.creditos_custo);
+    return m; // regra: 1 crédito por mês
 }
 
-function atualizarInfoModalPlano() {
-    const sel = document.getElementById('plano-select');
-    const val = sel.value;
-    const plano = planosGlobal.find(p => String(p.meses) === String(val));
-    const info = document.getElementById('plano-custo-info');
-    if (!plano) return;
+function getSmartTvCustoReais(custoCreditos) {
+    const pkg = pacotesGlobal.find(p => parseInt(p.creditos) === Number(custoCreditos));
+    if (pkg && pkg.preco) return parseFloat(pkg.preco);
+    // fallback: R$ 9,00 por crédito (ou custo_conexao_reais)
+    const unit = parseFloat(configGlobal.custo_conexao_reais || 9);
+    return custoCreditos * unit;
+}
+
+async function atualizarCustoSmartTV() {
+    const sel = document.getElementById('smarttv-meses');
+    const info = document.getElementById('smarttv-custo-info');
+    if (!sel || !info) return;
+    const meses = parseInt(sel.value) || 1;
+    const custoCred = getSmartTvCustoCreditos(meses);
 
     if (isEspecial()) {
-        if (isLifetimePlan(plano.meses)) {
-            info.textContent = `⭐ Cliente Especial: Vitalício grátis (limite diário de vitalícios: ${dailyState.restantesVitalicio} restantes hoje).`;
-        } else {
-            info.textContent = '⭐ Cliente Especial: troca de plano gratuita.';
-        }
+        const reais = getSmartTvCustoReais(custoCred);
+        info.innerHTML = `💳 Custo: <strong>${custoCred} crédito(s)</strong> equivalente a <strong>R$ ${reais.toFixed(2).replace('.', ',')}</strong> via PIX (Cliente Especial — não é grátis).`;
     } else {
-        info.textContent = `💳 Cliente Comum: será debitado ${plano.creditos_custo} crédito(s) do seu saldo (atual: ${revendedorData?.creditos ?? 0}).`;
+        info.innerHTML = `💳 Custo: <strong>${custoCred} crédito(s)</strong> (Saldo atual: ${revendedorData?.creditos ?? 0} créditos).`;
     }
 }
 
-function fecharModalPlano() {
-    document.getElementById('modal-plano').classList.remove('active');
-    alterarPlanoPinId = null;
-    alterarPlanoPinCode = null;
-}
-
-async function confirmarAlterarPlano() {
-    if (!alterarPlanoPinId) return;
-    const novoMeses = Number(document.getElementById('plano-select').value);
-    const plano = planosGlobal.find(p => Number(p.meses) === novoMeses);
-    if (!plano) return alert('Plano inválido.');
-
-    const vida = isLifetimePlan(novoMeses);
-
-    try {
-        if (isEspecial()) {
-            if (vida) {
-                await calculateDailySpecialState();
-                if (dailyState.restantesVitalicio <= 0) {
-                    return alert(`Limite diário de ${dailyState.limiteVitalicio} PINs Vitalícios atingido para Cliente Especial.`);
-                }
-            }
-        } else {
-            const custo = parseInt(plano.creditos_custo || 0);
-            if ((revendedorData.creditos || 0) < custo) {
-                return alert(`Créditos insuficientes! Precisa de ${custo} crédito(s) e tem ${revendedorData.creditos || 0}.`);
-            }
-        }
-
-        const novaExp = vida ? getLifetimeExpiryIso() : (() => {
-            const d = new Date();
-            d.setMonth(d.getMonth() + novoMeses);
-            return d.toISOString();
-        })();
-
-        const { error: upErr } = await supabaseClient.from('pins_gerados').update({
-            duracao_meses: novoMeses,
-            data_expiracao: novaExp,
-            status: 'ativo'
-        }).eq('id', alterarPlanoPinId);
-        if (upErr) throw upErr;
-
-        if (!isEspecial()) {
-            const custo = parseInt(plano.creditos_custo || 0);
-            await supabaseClient.from('revendedores')
-                .update({ creditos: (revendedorData.creditos || 0) - custo })
-                .eq('id', revendedorData.id);
-        }
-
-        const { data: pinRow } = await supabaseClient
-            .from('pins_gerados').select('conexoes').eq('id', alterarPlanoPinId).maybeSingle();
-        const conexoesAtuais = parseInt(pinRow?.conexoes || 1);
-
-        const nowIso = new Date().toISOString();
-        await fetch(
-            `https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${alterarPlanoPinCode}?updateMask.fieldPaths=expirationDate&updateMask.fieldPaths=isActive&updateMask.fieldPaths=maxDevices&updateMask.fieldPaths=updatedAt&key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`,
-            {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    fields: {
-                        expirationDate: { timestampValue: novaExp },
-                        isActive: { booleanValue: true },
-                        maxDevices: { doubleValue: Number(conexoesAtuais) },
-                        updatedAt: { timestampValue: nowIso }
-                    }
-                })
-            }
-        ).catch(() => {});
-
-        fecharModalPlano();
-        showToast(`✅ Plano do PIN ${alterarPlanoPinCode} alterado para ${formatPlanName(novoMeses)}!`);
-        await refreshAllData();
-    } catch (err) {
-        alert('Erro ao alterar plano: ' + err.message);
-    }
-}
-
-async function adicionarDiasConfianca(pinId, pinCode) {
-    try {
-        const { data: pin, error: pErr } = await supabaseClient
-            .from('pins_gerados').select('*').eq('id', pinId).single();
-        if (pErr || !pin) throw new Error('PIN não encontrado.');
-        if (isLifetimePlan(pin.duracao_meses)) return alert('PIN Vitalício não precisa de dias extras.');
-
-        const hoje = new Date();
-        const expAtual = new Date(pin.data_expiracao);
-        const diasRestantes = Math.ceil((expAtual - hoje) / (1000 * 60 * 60 * 24));
-
-        if (diasRestantes > 5) {
-            return alert(`➕3 dias de confiança só pode ser usado quando faltarem 5 dias ou menos para o vencimento.\n\nEste PIN expira em ${diasRestantes} dias.`);
-        }
-        if (diasRestantes <= 0) {
-            return alert('Este PIN já está expirado. Utilize a opção Renovar.');
-        }
-
-        const { usadoMes, dataUso } = checarUsoConfiancaMes(pin);
-        if (usadoMes) {
-            return alert(`O bônus de +3 dias de confiança já foi utilizado neste mês para este PIN (${dataUso.toLocaleDateString('pt-BR')}).\n\nRegra: 1 vez por mês por PIN.`);
-        }
-
-        if (!confirm(`Adicionar +3 dias de confiança ao PIN ${pinCode}?\n\nExpira em: ${diasRestantes} dia(s)\nDisponível 1x por mês quando faltar ≤ 5 dias para vencer.`)) return;
-
-        const base = expAtual > hoje ? expAtual : hoje;
-        base.setDate(base.getDate() + 3);
-        const novaExp = base.toISOString();
-        const nowIso = new Date().toISOString();
-
-        let upPayload = {
-            data_expiracao: novaExp,
-            status: 'ativo',
-            ultimo_confianca_em: nowIso
-        };
-        let { error: upErr } = await supabaseClient.from('pins_gerados').update(upPayload).eq('id', pinId);
-        if (upErr && String(upErr.message).includes('ultimo_confianca_em')) {
-            const retry = await supabaseClient.from('pins_gerados').update({
-                data_expiracao: novaExp,
-                status: 'ativo'
-            }).eq('id', pinId);
-            upErr = retry.error;
-        }
-        if (upErr) throw upErr;
-
-        localStorage.setItem(`b13l_grace_${pin.id}`, nowIso);
-
-        const nowFire = new Date().toISOString();
-        await fetch(
-            `https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${pinCode}?updateMask.fieldPaths=expirationDate&updateMask.fieldPaths=isActive&updateMask.fieldPaths=updatedAt&key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`,
-            {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    fields: {
-                        expirationDate: { timestampValue: novaExp },
-                        isActive: { booleanValue: true },
-                        updatedAt: { timestampValue: nowFire }
-                    }
-                })
-            }
-        ).catch(() => {});
-
-        showToast(`✅ +3 dias adicionados! Nova validade: ${base.toLocaleDateString('pt-BR')}`);
-        await refreshAllData();
-    } catch (err) {
-        alert('Erro ao adicionar +3 dias: ' + err.message);
-    }
-}
-
-// ==================== CONEXÕES ====================
-function abrirModalConexao(pinCode, conexoesAtuais) {
-    conexaoPinTarget = pinCode;
-    conexaoQtdTemp = 1;
-    document.getElementById('conn-pin-code').textContent = pinCode;
-    document.getElementById('conn-qtd').value = 1;
-    atualizarCustoModalConexao();
-    document.getElementById('modal-conexao').classList.add('active');
-}
-
-function atualizarCustoModalConexao() {
-    const qtd = parseInt(document.getElementById('conn-qtd').value) || 1;
-    conexaoQtdTemp = qtd;
-    const info = document.getElementById('conn-custo-info');
-    if (isEspecial()) {
-        const total = (parseFloat(configGlobal.custo_conexao_reais) * qtd).toFixed(2).replace('.', ',');
-        info.innerHTML = `💳 Custo: <strong>R$ ${total}</strong> via PIX (Cliente Especial)`;
-        document.getElementById('conn-confirm-btn').textContent = 'Pagar via PIX e Adicionar';
-    } else {
-        const totalCred = (parseInt(configGlobal.custo_conexao_creditos) || 1) * qtd;
-        info.innerHTML = `💳 Custo: <strong>${totalCred} crédito(s)</strong> (Saldo: ${revendedorData.creditos || 0})`;
-        document.getElementById('conn-confirm-btn').textContent = 'Adicionar Conexão';
-    }
-}
-
-function fecharModalConexao() {
-    document.getElementById('modal-conexao').classList.remove('active');
-}
-
-async function confirmarConexao() {
-    if (!conexaoPinTarget) return;
-    const qtd = parseInt(document.getElementById('conn-qtd').value) || 1;
-    if (qtd < 1) return alert('Quantidade inválida');
-
-    if (isEspecial()) {
-        const totalReais = parseFloat(configGlobal.custo_conexao_reais) * qtd;
-        fecharModalConexao();
-        await abrirModalPagamentoConexao(conexaoPinTarget, qtd, totalReais);
-        return;
-    }
-
-    const custoCred = (parseInt(configGlobal.custo_conexao_creditos) || 1) * qtd;
-    if ((revendedorData.creditos || 0) < custoCred) {
-        return alert(`Créditos insuficientes! Precisa de ${custoCred} e tem ${revendedorData.creditos || 0}.`);
-    }
-
-    try {
-        const { data: pinData } = await supabaseClient
-            .from('pins_gerados').select('*')
-            .eq('revendedor_id', revendedorData.id)
-            .eq('pin', conexaoPinTarget).limit(1);
-        if (!pinData || !pinData.length) return alert('PIN não encontrado');
-
-        const pin = pinData[0];
-        const novasConexoes = parseInt(pin.conexoes || 1) + qtd;
-
-        await supabaseClient.from('pins_gerados').update({ conexoes: novasConexoes }).eq('id', pin.id);
-        await supabaseClient.from('revendedores').update({ creditos: revendedorData.creditos - custoCred }).eq('id', revendedorData.id);
-
-        const nowIso = new Date().toISOString();
-        const fbRes = await fetch(
-            `https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${conexaoPinTarget}?updateMask.fieldPaths=maxDevices&updateMask.fieldPaths=updatedAt&key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`,
-            {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    fields: {
-                        maxDevices: { doubleValue: Number(novasConexoes) },
-                        updatedAt: { timestampValue: nowIso }
-                    }
-                })
-            }
-        );
-        if (!fbRes.ok) console.error('Erro ao atualizar Firebase:', await fbRes.text());
-
-        fecharModalConexao();
-        alert(`✅ +${qtd} conexão(ões) adicionada(s) ao PIN ${conexaoPinTarget}!\nTotal agora: ${novasConexoes}`);
-        await refreshAllData();
-    } catch (err) {
-        alert('Erro ao adicionar conexão: ' + err.message);
-    }
-}
-
-async function abrirModalPagamentoConexao(pinCode, qtd, totalReais) {
-    await loadConfig();
-    paymentMode = 'conexao';
-    paymentSubmitted = false;
-    selectedCredits = 0;
-    selectedPrice = totalReais;
-    conexaoQtdTemp = qtd;
-    document.getElementById('payment-modal-title').textContent = 'Pagar Conexão Extra via PIX';
-    document.getElementById('modal-price').textContent = totalReais.toFixed(2).replace('.', ',');
-    document.getElementById('modal-descricao').textContent = `PIN ${pinCode} • +${qtd} conexão(ões)`;
-    renderPixInfoModal();
-    document.getElementById('payment-modal').classList.add('active');
-}
-
-// ==================== PAGAMENTO ====================
-async function selectPackage(credits, price) {
-    await loadConfig();
-    paymentMode = 'creditos';
-    paymentSubmitted = false;
-    selectedCredits = credits;
-    selectedPrice = price;
-    document.getElementById('payment-modal-title').textContent = 'Finalizar Compra de Créditos';
-    document.getElementById('modal-price').textContent = price.toFixed(2).replace('.', ',');
-    document.getElementById('modal-descricao').textContent = `Créditos: ${credits}`;
-    renderPixInfoModal();
-    document.getElementById('payment-modal').classList.add('active');
-}
-
-function closeModal(manual = false) {
-    const modal = document.getElementById('payment-modal');
-    const wasOpen = modal && modal.classList.contains('active');
-    if (modal) modal.classList.remove('active');
-    const success = document.getElementById('payment-success');
-    if (success) success.style.display = 'none';
-    const bn = document.getElementById('buyer-name'); if (bn) bn.value = '';
-    const bc = document.getElementById('buyer-cpf'); if (bc) bc.value = '';
-    const fi = document.getElementById('file-input'); if (fi) fi.value = '';
-    const fl = document.getElementById('file-label'); if (fl) fl.textContent = '📄 Clique para selecionar o comprovante';
-    const btn = document.getElementById('payment-btn');
-    if (btn) { btn.disabled = false; btn.textContent = 'Enviar Comprovante'; }
-
-    if (manual && wasOpen && !paymentSubmitted && (paymentMode === 'conexao' || paymentMode === 'renovacao_conexao')) {
-        showToast('⚠️ Pedido fechado! As conexões extras NÃO foram adicionadas.', true);
-    }
-    paymentSubmitted = false;
-}
-
-function copyPixKey() {
-    navigator.clipboard.writeText(configGlobal.pix_chave || '');
-    alert('Chave PIX copiada!');
-}
-
-function updateFileName() {
-    const input = document.getElementById('file-input');
-    if (input && input.files && input.files.length > 0) {
-        document.getElementById('file-label').textContent = '✅ ' + input.files[0].name;
-    }
-}
-
-async function handlePayment(e) {
-    e.preventDefault();
-    const btn = document.getElementById('payment-btn');
-    btn.disabled = true;
-    btn.textContent = 'Enviando...';
-
-    const name = document.getElementById('buyer-name').value;
-    const cpf = document.getElementById('buyer-cpf').value;
-    const file = document.getElementById('file-input').files[0];
-
-    try {
-        const fileName = `${Date.now()}_${file.name}`;
-        const { error: upErr } = await supabaseClient.storage.from('comprovantes').upload(fileName, file);
-        if (upErr) throw upErr;
-
-        if (paymentMode === 'creditos') {
-            const novosCreditos = (revendedorData.creditos || 0) + selectedCredits;
-            await supabaseClient.from('revendedores').update({ creditos: novosCreditos }).eq('id', revendedorData.id);
-
-            const { error: pedErr } = await supabaseClient.from('pedidos').insert([{
-                revendedor_id: revendedorData.id,
-                nome_pagador: name,
-                cpf_pagador: cpf,
-                creditos: selectedCredits,
-                valor: selectedPrice,
-                comprovante_url: fileName,
-                status: 'pendente',
-                tipo: 'creditos'
-            }]);
-            if (pedErr) throw pedErr;
-
-        } else if (paymentMode === 'conexao') {
-            const qtd = conexaoQtdTemp || 1;
-            const { data: pinData } = await supabaseClient
-                .from('pins_gerados').select('*')
-                .eq('revendedor_id', revendedorData.id)
-                .eq('pin', conexaoPinTarget).limit(1);
-
-            if (pinData && pinData.length) {
-                const pin = pinData[0];
-                const novasConexoes = parseInt(pin.conexoes || 1) + qtd;
-                await supabaseClient.from('pins_gerados').update({ conexoes: novasConexoes }).eq('id', pin.id);
-
-                const nowIso = new Date().toISOString();
-                const fbRes = await fetch(
-                    `https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${conexaoPinTarget}?updateMask.fieldPaths=maxDevices&updateMask.fieldPaths=updatedAt&key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`,
-                    {
-                        method: 'PATCH',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            fields: {
-                                maxDevices: { doubleValue: Number(novasConexoes) },
-                                updatedAt: { timestampValue: nowIso }
-                            }
-                        })
-                    }
-                );
-                if (!fbRes.ok) console.error('Erro Firebase conexão:', await fbRes.text());
-            }
-
-            const { error: pedErr } = await supabaseClient.from('pedidos').insert([{
-                revendedor_id: revendedorData.id,
-                nome_pagador: name,
-                cpf_pagador: cpf,
-                creditos: 0,
-                valor: selectedPrice,
-                comprovante_url: fileName,
-                status: 'pendente',
-                tipo: 'conexao',
-                pin_alvo: conexaoPinTarget,
-                conexoes_qtd: qtd
-            }]);
-            if (pedErr) throw pedErr;
-
-        } else if (paymentMode === 'renovacao_conexao') {
-            const { error: pedErr } = await supabaseClient.from('pedidos').insert([{
-                revendedor_id: revendedorData.id,
-                nome_pagador: name,
-                cpf_pagador: cpf,
-                creditos: 0,
-                valor: selectedPrice,
-                comprovante_url: fileName,
-                status: 'pendente',
-                tipo: 'conexao',
-                pin_alvo: conexaoPinTarget,
-                conexoes_qtd: conexaoQtdTemp || 1
-            }]);
-            if (pedErr) throw pedErr;
-        }
-
-        paymentSubmitted = true;
-        document.getElementById('payment-success').style.display = 'block';
-        await refreshAllData();
-
-        setTimeout(() => closeModal(false), 2000);
-    } catch (err) {
-        alert('Erro: ' + err.message);
-        btn.disabled = false;
-        btn.textContent = 'Enviar Comprovante';
-    }
-}
-
-// ==================== GERAR PIN ====================
-async function generatePin(e) {
-    e.preventDefault();
-    const btn = document.getElementById('generate-btn');
-    btn.disabled = true;
-    btn.textContent = 'Gerando...';
-
-    const duration = parseInt(document.getElementById('pin-duration').value);
-    const selectedOption = document.getElementById('pin-duration').selectedOptions[0];
-    const custoCreditos = parseInt(selectedOption?.dataset?.custo || duration);
-    const clientName = document.getElementById('client-name').value;
-    const vida = isLifetimePlan(duration);
-
-    try {
-        if (isEspecial()) {
-            await calculateDailySpecialState();
-            if (dailyState.pinsHojeTotal >= dailyState.limiteTotal) {
-                throw new Error(`Limite diário de ${dailyState.limiteTotal} PINs atingido para Cliente Especial. Aguarde 00:00.`);
-            }
-            if (vida && dailyState.pinsHojeVitalicio >= dailyState.limiteVitalicio) {
-                throw new Error(`Limite diário de ${dailyState.limiteVitalicio} PINs Vitalícios atingido para Cliente Especial hoje.`);
-            }
-        } else {
-            if ((revendedorData.creditos || 0) < custoCreditos) {
-                throw new Error(`Créditos insuficientes! Precisa de ${custoCreditos} crédito(s).`);
-            }
-        }
-
-        const pin = Math.floor(100000 + Math.random() * 900000).toString();
-        let expiryDate;
-        if (vida) {
-            expiryDate = new Date(getLifetimeExpiryIso());
-        } else {
-            expiryDate = new Date();
-            expiryDate.setMonth(expiryDate.getMonth() + duration);
-        }
-        const nowIso = new Date().toISOString();
-
-        const firestoreUrl = `https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins?documentId=${pin}&key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`;
-        const fbRes = await fetch(firestoreUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                fields: {
-                    deviceIds: { arrayValue: { values: [] } },
-                    expirationDate: { timestampValue: expiryDate.toISOString() },
-                    isActive: { booleanValue: true },
-                    isUnlimited: { booleanValue: false },
-                    maxDevices: { doubleValue: 1 },
-                    updatedAt: { timestampValue: nowIso }
-                }
-            })
-        });
-        if (!fbRes.ok) {
-            const errTxt = await fbRes.text();
-            throw new Error('Erro ao registrar PIN no Firebase: ' + errTxt);
-        }
-
-        const { error: insErr } = await supabaseClient.from('pins_gerados').insert([{
-            revendedor_id: revendedorData.id,
-            pin,
-            nome_cliente: clientName || null,
-            duracao_meses: duration,
-            data_expiracao: expiryDate.toISOString(),
-            status: 'ativo',
-            conexoes: 1,
-            firebase_sync: true
-        }]);
-        if (insErr) throw insErr;
-
-        if (!isEspecial()) {
-            await supabaseClient.from('revendedores')
-                .update({ creditos: revendedorData.creditos - custoCreditos })
-                .eq('id', revendedorData.id);
-        }
-
-        document.getElementById('generated-pin').textContent = pin;
-        document.getElementById('pin-expiry').textContent = vida ? 'Vitalício (Sem expiração)' : expiryDate.toLocaleDateString('pt-BR');
-        document.getElementById('pin-result').style.display = 'block';
-
-        e.target.reset();
-        showToast(`✅ PIN gerado com sucesso! ${vida ? '(Vitalício)' : ''}`);
-        await refreshAllData();
-    } catch (err) {
-        alert('❌ ' + err.message);
-        console.error(err);
-    }
-    btn.disabled = false;
-    btn.textContent = 'Gerar PIN';
-}
-
-async function togglePinStatus(pinId, pinCode, novoStatus) {
-    try {
-        await supabaseClient.from('pins_gerados').update({ status: novoStatus }).eq('id', pinId);
-
-        const nowIso = new Date().toISOString();
-        const fbRes = await fetch(
-            `https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${pinCode}?updateMask.fieldPaths=isActive&updateMask.fieldPaths=updatedAt&key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`,
-            {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    fields: {
-                        isActive: { booleanValue: novoStatus === 'ativo' },
-                        updatedAt: { timestampValue: nowIso }
-                    }
-                })
-            }
-        );
-        if (!fbRes.ok) console.error('Erro Firebase status:', await fbRes.text());
-
-        await refreshAllData();
-    } catch (err) {
-        alert('Erro: ' + err.message);
-    }
-}
-
-// ==================== RENOVAÇÃO COM CONEXÕES ====================
-async function renovarPin(pinId, pinCode) {
-    const mesesInput = prompt('Quantos meses deseja renovar? (Digite 300000 para Vitalício)', '1');
-    if (!mesesInput) return;
-
-    const duration = parseInt(mesesInput);
-    if (isNaN(duration) || duration <= 0) return alert('Número inválido de meses.');
-
-    const vida = isLifetimePlan(duration);
-
-    try {
-        const { data: pin, error: pinErr } = await supabaseClient
-            .from('pins_gerados').select('*').eq('id', pinId).single();
-        if (pinErr || !pin) throw new Error('PIN não encontrado.');
-
-        const plano = planosGlobal.find(p => Number(p.meses) === duration);
-        const baseCreditos = plano ? parseInt(plano.creditos_custo) : duration;
-
-        const conexoesAtuais = parseInt(pin.conexoes || 1);
-        let manterConexoes = true;
-        let totalCreditosDebitar = 0;
-        let custoExtraReais = 0;
-        let extraConexoes = 0;
-
-        if (isEspecial() && vida) {
-            await calculateDailySpecialState();
-            if (dailyState.restantesVitalicio <= 0) {
-                return alert(`Limite diário de ${dailyState.limiteVitalicio} PINs Vitalícios atingido para Cliente Especial.`);
-            }
-        }
-
-        if (conexoesAtuais > 1) {
-            extraConexoes = conexoesAtuais - 1;
-
-            if (isEspecial()) {
-                custoExtraReais = extraConexoes * parseFloat(configGlobal.custo_conexao_reais || 9);
-                const querPagar = confirm(
-                    `⭐ Cliente Especial — Renovação ${vida ? 'Vitalícia' : 'do plano'} é grátis.\n\n` +
-                    `Este PIN possui ${conexoesAtuais} conexões (${extraConexoes} extra).\n` +
-                    `Para MANTER as ${conexoesAtuais} conexões, será cobrado R$ ${custoExtraReais.toFixed(2).replace('.', ',')} via PIX.\n\n` +
-                    `OK = Manter ${conexoesAtuais} conexões e pagar via PIX\n` +
-                    `Cancelar = Renovar apenas com 1 conexão (grátis)`
-                );
-                manterConexoes = querPagar;
-            } else {
-                const custoExtraCred = extraConexoes * parseInt(configGlobal.custo_conexao_creditos || 1);
-                const totalComExtras = baseCreditos + custoExtraCred;
-                const querManter = confirm(
-                    `Este PIN possui ${conexoesAtuais} conexões (${extraConexoes} extra).\n\n` +
-                    `OK = Manter ${conexoesAtuais} conexões — custo total: ${totalComExtras} crédito(s)\n` +
-                    `Cancelar = Renovar apenas com 1 conexão — custo: ${baseCreditos} crédito(s)`
-                );
-                manterConexoes = querManter;
-                totalCreditosDebitar = manterConexoes ? totalComExtras : baseCreditos;
-
-                if ((revendedorData.creditos || 0) < totalCreditosDebitar) {
-                    return alert(`Créditos insuficientes! Você tem ${revendedorData.creditos || 0} e precisa de ${totalCreditosDebitar}.`);
-                }
-            }
-        } else {
-            if (!isEspecial()) {
-                totalCreditosDebitar = baseCreditos;
-                if ((revendedorData.creditos || 0) < totalCreditosDebitar) {
-                    return alert(`Créditos insuficientes! Você tem ${revendedorData.creditos || 0} e precisa de ${totalCreditosDebitar}.`);
-                }
-            }
-        }
-
-        const hoje = new Date();
-        const exp = new Date(pin.data_expiracao);
-        let base, novaExp, novaDuracao;
-
-        if (vida) {
-            base = new Date(getLifetimeExpiryIso());
-            novaExp = base.toISOString();
-            novaDuracao = LIFETIME_MONTHS;
-        } else {
-            base = exp > hoje ? exp : hoje;
-            base.setMonth(base.getMonth() + duration);
-            novaExp = base.toISOString();
-            novaDuracao = isLifetimePlan(pin.duracao_meses) ? duration : ((pin.duracao_meses || 0) + duration);
-        }
-
-        const novasConexoes = manterConexoes ? conexoesAtuais : 1;
-
-        await supabaseClient.from('pins_gerados').update({
-            data_expiracao: novaExp,
-            duracao_meses: novaDuracao,
-            status: 'ativo',
-            conexoes: novasConexoes
-        }).eq('id', pinId);
-
-        const nowIso = new Date().toISOString();
-        const fbRes = await fetch(
-            `https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${pinCode}?updateMask.fieldPaths=expirationDate&updateMask.fieldPaths=isActive&updateMask.fieldPaths=maxDevices&updateMask.fieldPaths=updatedAt&key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`,
-            {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    fields: {
-                        expirationDate: { timestampValue: novaExp },
-                        isActive: { booleanValue: true },
-                        maxDevices: { doubleValue: Number(novasConexoes) },
-                        updatedAt: { timestampValue: nowIso }
-                    }
-                })
-            }
-        );
-        if (!fbRes.ok) console.error('Erro Firebase renovação:', await fbRes.text());
-
-        if (!isEspecial() && totalCreditosDebitar > 0) {
-            await supabaseClient.from('revendedores')
-                .update({ creditos: (revendedorData.creditos || 0) - totalCreditosDebitar })
-                .eq('id', revendedorData.id);
-        }
-
-        if (isEspecial() && manterConexoes && conexoesAtuais > 1) {
-            await loadConfig();
-            paymentMode = 'renovacao_conexao';
-            paymentSubmitted = false;
-            selectedCredits = 0;
-            selectedPrice = custoExtraReais;
-            conexaoPinTarget = pinCode;
-            conexaoQtdTemp = extraConexoes;
-
-            document.getElementById('payment-modal-title').textContent = 'Pagar Conexões Extras da Renovação via PIX';
-            document.getElementById('modal-price').textContent = custoExtraReais.toFixed(2).replace('.', ',');
-            document.getElementById('modal-descricao').textContent = `PIN ${pinCode} • ${extraConexoes} conexão(ões) extra(s) mantida(s)`;
-            renderPixInfoModal();
-            document.getElementById('payment-modal').classList.add('active');
-
-            alert(`✅ PIN renovado ${vida ? 'como Vitalício' : 'até ' + base.toLocaleDateString('pt-BR')}!\nAgora envie o comprovante PIX de R$ ${custoExtraReais.toFixed(2).replace('.', ',')} para manter as ${conexoesAtuais} conexões.`);
-        } else {
-            alert(`✅ PIN ${pinCode} renovado ${vida ? 'como Vitalício' : 'até ' + base.toLocaleDateString('pt-BR')}! Conexões: ${novasConexoes}`);
-        }
-
-        await refreshAllData();
-    } catch (err) {
-        alert('Erro ao renovar PIN: ' + err.message);
-        console.error(err);
-    }
-}
-
-async function excluirPin(pinId, pinCode) {
-    if (!confirm(`Excluir o PIN ${pinCode}?`)) return;
-    try {
-        await supabaseClient.from('pins_gerados').delete().eq('id', pinId);
-        await fetch(`https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${pinCode}?key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`, { method: 'DELETE' }).catch(()=>{});
-        showToast('✅ PIN excluído!');
-        await refreshAllData();
-    } catch (err) { alert('Erro: ' + err.message); }
-}
-
-// ==================== REJEIÇÕES ====================
-function mostrarModalRejeicao(pedido) {
-    const usuarioNome = revendedorData?.nome || 'Usuário';
-    const pinAlvo = pedido.pin_alvo ? String(pedido.pin_alvo) : 'Sem PIN (Compra de Créditos)';
-    const itemTxt = pedido.tipo === 'conexao'
-        ? `+${pedido.conexoes_qtd || 0} conexão(ões) extras`
-        : `${pedido.creditos || 0} crédito(s)`;
-
-    document.getElementById('rej-usuario').textContent = usuarioNome;
-    document.getElementById('rej-pin').textContent = pinAlvo;
-    document.getElementById('rej-creditos').textContent = itemTxt;
-    document.getElementById('rej-valor').textContent = parseFloat(pedido.valor || 0).toFixed(2).replace('.', ',');
-    document.getElementById('rej-data').textContent = new Date(pedido.rejeitado_em || pedido.created_at || Date.now()).toLocaleString('pt-BR');
-    document.getElementById('rej-motivo').textContent = pedido.observacoes || 'Comprovante inválido';
-    document.getElementById('modal-rejeicao').style.display = 'flex';
-}
-function fecharModalRejeicao() { document.getElementById('modal-rejeicao').style.display = 'none'; }
-
-async function verificarPedidosRejeitados() {
-    if (!revendedorData) return;
-    try {
-        const { data } = await supabaseClient
-            .from('pedidos').select('*')
-            .eq('revendedor_id', revendedorData.id)
-            .eq('status', 'rejeitado')
-            .or('notificado.is.null,notificado.eq.false')
-            .order('rejeitado_em', { ascending: false });
-        if (data && data.length) {
-            mostrarModalRejeicao(data[0]);
-            await supabaseClient.from('pedidos').update({ notificado: true }).eq('id', data[0].id);
-        }
-    } catch (e) {}
-}
-
-// ==================== AUTH ====================
-async function handleLogin(e) {
-    e.preventDefault();
-    const btn = document.getElementById('login-btn');
-    btn.disabled = true; btn.textContent = 'Entrando...';
-    try {
-        const { data, error } = await supabaseClient.auth.signInWithPassword({
-            email: document.getElementById('login-email').value,
-            password: document.getElementById('login-password').value
-        });
-        if (error) throw error;
-        currentUser = data.user;
-        await loadDashboard();
-    } catch (err) {
-        showMessage('Erro: ' + err.message, 'error');
-        btn.disabled = false; btn.textContent = 'Entrar';
-    }
-}
-
-async function handleRegister(e) {
-    e.preventDefault();
-    const nome = document.getElementById('register-name').value.trim();
-    const email = document.getElementById('register-email').value.trim();
-    const whatsapp = document.getElementById('register-phone').value.trim();
-    const senha = document.getElementById('register-password').value;
-    const confirm = document.getElementById('register-confirm').value;
-
-    if (!nome || !email || !whatsapp || !senha) return alert('Preencha todos os campos');
-    if (senha !== confirm) return alert('Senhas não coincidem');
-    if (senha.length < 6) return alert('Senha mínimo 6 caracteres');
-
-    const btn = document.getElementById('btn-criar-conta');
-    btn.disabled = true; btn.textContent = 'Criando...';
-
-    try {
-        const { data: authData, error: authErr } = await supabaseClient.auth.signUp({
-            email, password: senha, options: { data: { nome, whatsapp } }
-        });
-        if (authErr) throw authErr;
-
-        await new Promise(r => setTimeout(r, 400));
-
-        await supabaseClient.from('revendedores').insert([{
-            user_id: authData.user.id,
-            nome, email, whatsapp,
-            creditos: 0,
-            tipo_cliente: 'comum'
-        }]);
-
-        const { data: loginData, error: loginErr } = await supabaseClient.auth.signInWithPassword({ email, password: senha });
-        if (loginErr) {
-            currentUser = authData.user;
-        } else {
-            currentUser = loginData.user;
-        }
-        alert('✅ Conta criada! Entrando no painel...');
-        setTimeout(() => loadDashboard(), 500);
-    } catch (err) {
-        btn.disabled = false; btn.textContent = 'Criar Conta';
-        alert('Erro: ' + err.message);
-    }
-}
-
-async function logout() {
-    await supabaseClient.auth.signOut();
-    currentUser = null; revendedorData = null;
-    showLoginScreen();
-}
-
-function navigateTo(pageId) {
-    document.querySelectorAll('.menu-item').forEach(i => i.classList.remove('active'));
-    document.querySelector(`[data-page="${pageId}"]`)?.classList.add('active');
-    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-    document.getElementById(pageId)?.classList.add('active');
-}
-
-function copyPin() {
-    navigator.clipboard.writeText(document.getElementById('generated-pin').textContent);
-    alert('PIN copiado!');
-}
-function mostrarModalDownload() { document.getElementById('modal-download').style.display = 'flex'; }
-function fecharModalDownload() { document.getElementById('modal-download').style.display = 'none'; }
-function copiarCodigo() {
-    navigator.clipboard.writeText('7588119');
-    alert('✅ Código 7588119 copiado!\n\nCole no app Downloader da sua TV.');
-}
-
-// PWA SW
-if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(console.log);
-    });
-}
-
-// Install prompt
-let deferredPrompt;
-window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
-    deferredPrompt = e;
-    document.getElementById('installButton').style.display = 'block';
-});
-document.getElementById('installButton')?.addEventListener('click', async () => {
-    if (!deferredPrompt) return;
-    deferredPrompt.prompt();
-    await deferredPrompt.userChoice;
-    deferredPrompt = null;
-    document.getElementById('installButton').style.display = 'none';
-});
-
-initTheme();
-try { setupEventListeners(); } catch (e) { console.error('Erro eventos:', e); }
-init();
-</script>
-</body>
-</html>
+async function fetchPriorityOneServers() {
+    const url = `https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/servers?key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('Falha ao consultar servidores no Firestore.');
+    const json = await res.json();
+    const docs = json.documents || [];
+
+    const parsed = docs.map(doc => {
+        const f = doc.fields || {};
+        const getStr = (k) => f[k]?.stringValue ?? '';
+        const getBool = (k) => f[k]?.booleanValue === true;
+        const getNum = (k) => {
+            if (f[k]?.integerValue !== undefined) return Number(f[k].integerValue);
+            if (f[k]?.doubleValue !== undefined) return Number(f[k].doubleValue);
+            return
