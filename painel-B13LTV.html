@@ -170,7 +170,7 @@
         }
         .user-name { font-size: 14px; color: var(--text-main); margin-bottom: 6px; font-weight: 600; }
         .credits-display { font-size: 28px; font-weight: bold; color: var(--text-accent); text-shadow: 0 0 10px var(--border-gold); }
-        .credits-label { font-size: 11px; color: var(--text-main); }
+        .credits-label { font-size: 11px; color: var(--text-main); line-height: 1.4; }
 
         .menu { list-style: none; }
         .menu-item {
@@ -244,7 +244,7 @@
         /* ESTATÍSTICAS EXTRAS */
         .stats-section {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
             gap: 18px;
             margin-bottom: 26px;
         }
@@ -364,23 +364,23 @@
             overflow: hidden;
         }
         th, td {
-            padding: 11px;
+            padding: 10px;
             text-align: left;
             border-bottom: 1px solid rgba(0, 255, 0, 0.25);
-            font-size: 13px;
+            font-size: 12.5px;
             vertical-align: middle;
         }
         th { background: rgba(0, 255, 0, 0.1); color: var(--text-accent); }
         tr:hover { background: var(--table-hover); }
 
-        .status-badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; display: inline-block; }
+        .status-badge { padding: 4px 9px; border-radius: 20px; font-size: 11px; font-weight: 700; display: inline-block; }
         .status-ativo { background: rgba(0, 255, 0, 0.18); color: var(--text-main); border: 1px solid var(--border-green); }
         .status-inativo { background: rgba(128, 128, 128, 0.2); color: #888; border: 1px solid #888; }
         .status-pendente { background: rgba(255, 215, 0, 0.2); color: var(--text-accent); border: 1px solid var(--border-gold); }
         .status-expirado { background: rgba(255, 0, 0, 0.2); color: #ff4444; border: 1px solid #ff0000; }
 
         .action-btn-small {
-            padding: 6px 10px;
+            padding: 6px 9px;
             font-size: 11px;
             width: auto;
             margin: 2px;
@@ -390,10 +390,13 @@
             border-radius: 6px;
             font-weight: 600;
             cursor: pointer;
+            display: inline-block;
         }
         .action-btn-small.danger { background: #ff0000; border-color: #ff0000; color: #fff; }
         .action-btn-small.success { background: var(--border-green); border-color: var(--border-green); color: #000; }
         .action-btn-small.conn { background: #0088ff; border-color: #0088ff; color: #fff; }
+        .action-btn-small.grace { background: #9c27b0; border-color: #9c27b0; color: #fff; }
+        .action-btn-small.plan { background: #ff9800; border-color: #ff9800; color: #000; }
 
         .quick-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; }
         .action-btn-large {
@@ -508,6 +511,29 @@
             text-align: center;
         }
 
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #ffd700;
+            color: #000;
+            padding: 13px 22px;
+            border-radius: 10px;
+            font-weight: bold;
+            z-index: 9999;
+            box-shadow: 0 0 25px rgba(255,215,0,0.7);
+            display: none;
+            font-size: 14px;
+            max-width: 90%;
+            text-align: center;
+        }
+        .toast.warn {
+            background: #ff4444;
+            color: #fff;
+            box-shadow: 0 0 25px rgba(255,68,68,0.7);
+        }
+
         @media (max-width: 768px) {
             .sidebar {
                 position: relative;
@@ -524,6 +550,9 @@
 <body>
 
 <button id="installButton" type="button" style="display:none;position:fixed;bottom:20px;right:20px;z-index:9999;background:#ffd700;color:#000;border:none;width:56px;height:56px;border-radius:50%;font-weight:bold;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.3);font-size:22px;">📲</button>
+
+<!-- TOAST -->
+<div id="toast" class="toast"></div>
 
 <!-- LOGIN SCREEN -->
 <div id="login-screen" class="login-screen">
@@ -604,6 +633,7 @@
             <li class="menu-item" data-page="gerar-page">🔑 Gerar PIN</li>
             <li class="menu-item" data-page="clientes-page">👥 Clientes Ativos</li>
             <li class="menu-item" onclick="toggleTheme()" id="theme-toggle-btn">☀️ Tema Claro</li>
+            <li class="menu-item" onclick="limparCacheEAtualizar()" style="color:#00ffff;">🔄 Atualizar Painel (Limpar Cache)</li>
             <li class="menu-item logout" id="logout-btn">🚪 Sair</li>
         </ul>
 
@@ -627,9 +657,9 @@
 
             <div class="cards-grid">
                 <div class="card">
-                    <div class="card-title">Total de Créditos</div>
+                    <div class="card-title" id="card-credits-title">Total de Créditos</div>
                     <div class="card-value" id="total-credits">0</div>
-                    <div class="card-subtitle">Saldo atual</div>
+                    <div class="card-subtitle" id="card-credits-subtitle">Saldo atual</div>
                 </div>
                 <div class="card">
                     <div class="card-title">PINs Gerados</div>
@@ -648,7 +678,7 @@
                 </div>
             </div>
 
-            <!-- NOVAS ESTATÍSTICAS -->
+            <!-- ESTATÍSTICAS -->
             <div class="header"><h2>Estatísticas de Vendas & Clientes</h2></div>
 
             <div class="stats-section">
@@ -769,7 +799,7 @@
         <div id="clientes-page" class="page">
             <div class="header">
                 <h1>Clientes Ativos</h1>
-                <p>Gerenciar todos os PINs, valores e conexões</p>
+                <p>Gerenciar todos os PINs, valores, planos e conexões</p>
             </div>
             <div class="table-wrap">
                 <table>
@@ -795,9 +825,9 @@
 </div>
 
 <!-- MODAL PAGAMENTO -->
-<div id="payment-modal" class="modal" onclick="if(event.target===this) closeModal()">
+<div id="payment-modal" class="modal" onclick="if(event.target===this) closeModal(true)">
     <div class="modal-content">
-        <button type="button" class="close-modal" id="close-modal-btn" onclick="closeModal()">✕</button>
+        <button type="button" class="close-modal" id="close-modal-btn" onclick="closeModal(true)">✕</button>
         <h2 id="payment-modal-title" style="color:var(--text-accent);margin-bottom:15px;">Finalizar Compra</h2>
 
         <div class="pix-info">
@@ -856,16 +886,35 @@
     </div>
 </div>
 
+<!-- MODAL ALTERAR PLANO -->
+<div id="modal-plano" class="modal" onclick="if(event.target===this) fecharModalPlano()">
+    <div class="modal-content">
+        <button type="button" class="close-modal" onclick="fecharModalPlano()">✕</button>
+        <h2 style="color:var(--text-accent);margin-bottom:15px;">🔄 Alterar Plano do PIN</h2>
+        <p style="font-size:13px;margin-bottom:12px;">
+            PIN: <strong id="plano-pin-code" style="color:var(--text-accent);"></strong>
+        </p>
+        <div class="form-group">
+            <label>Novo Plano</label>
+            <select id="plano-select"></select>
+        </div>
+        <div id="plano-custo-info" style="margin-bottom:15px;font-size:13px;color:var(--text-accent);"></div>
+        <button type="button" onclick="confirmarAlterarPlano()">Confirmar Alteração</button>
+    </div>
+</div>
+
 <!-- MODAL REJEIÇÃO -->
 <div id="modal-rejeicao" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.95);z-index:9999;justify-content:center;align-items:center;padding:15px;">
-    <div style="background:linear-gradient(135deg,#1a1a1a,#2d0000);padding:28px;border-radius:16px;max-width:460px;width:100%;border:3px solid #ff0000;">
+    <div style="background:linear-gradient(135deg,#1a1a1a,#2d0000);padding:26px;border-radius:16px;max-width:460px;width:100%;border:3px solid #ff0000;">
         <div style="text-align:center;margin-bottom:16px;">
             <div style="font-size:46px;">⚠️</div>
             <h2 style="color:#ff0000;">PEDIDO REJEITADO</h2>
         </div>
-        <div style="background:rgba(255,0,0,0.12);padding:14px;border-radius:10px;margin-bottom:14px;">
-            <p style="color:#ffd700;">💳 Créditos/Conexões: <span id="rej-creditos"></span></p>
-            <p style="color:#ffd700;">💰 Valor: R$ <span id="rej-valor"></span></p>
+        <div style="background:rgba(255,0,0,0.12);padding:14px;border-radius:10px;margin-bottom:14px;font-size:13.5px;">
+            <p style="color:#ffd700;margin-bottom:5px;">👤 Usuário: <strong id="rej-usuario" style="color:#fff;"></strong></p>
+            <p style="color:#ffd700;margin-bottom:5px;">🔑 PIN Afetado: <strong id="rej-pin" style="color:#fff;"></strong></p>
+            <p style="color:#ffd700;margin-bottom:5px;">📋 Item: <strong id="rej-creditos" style="color:#fff;"></strong></p>
+            <p style="color:#ffd700;margin-bottom:5px;">💰 Valor: R$ <span id="rej-valor"></span></p>
             <p style="color:#ffd700;">📅 Data: <span id="rej-data"></span></p>
         </div>
         <div style="background:rgba(0,0,0,0.6);padding:14px;border-radius:10px;margin-bottom:16px;">
@@ -876,7 +925,7 @@
     </div>
 </div>
 
-<!-- MODAL DOWNLOAD ATUALIZADO -->
+<!-- MODAL DOWNLOAD -->
 <div id="modal-download" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.95);z-index:9999;justify-content:center;align-items:center;overflow-y:auto;padding:15px;">
     <div style="background:linear-gradient(135deg,#1a1a1a,#0d3d0d);padding:28px;border-radius:16px;max-width:540px;width:100%;border:3px solid #00ff00;margin:15px 0;">
         <div style="text-align:center;margin-bottom:20px;">
@@ -925,6 +974,77 @@ let selectedPrice = 0;
 let paymentMode = 'creditos'; // 'creditos' | 'conexao' | 'renovacao_conexao'
 let conexaoPinTarget = null;
 let conexaoQtdTemp = 1;
+let paymentSubmitted = false;
+let realtimeChannel = null;
+let reloadDebounce = null;
+
+// Estado diário do Cliente Especial
+let dailyState = {
+    pinsHojeTotal: 0,
+    pinsHojeVitalicio: 0,
+    limiteTotal: 100,
+    limiteVitalicio: 5,
+    restantesTotal: 100,
+    restantesVitalicio: 5
+};
+
+const LIFETIME_MONTHS = 300000;
+const LIFETIME_ISO = '2039-12-31T03:00:00.000Z'; // 31/12/2039 00:00 UTC-3
+
+function isLifetimePlan(meses) {
+    return Number(meses) >= 1000;
+}
+function formatPlanName(meses, short = false) {
+    if (isLifetimePlan(meses)) return 'Vitalício';
+    return short ? `${meses}m` : `${meses} Mês(es)`;
+}
+function formatExpiryDate(pin) {
+    if (isLifetimePlan(pin.duracao_meses)) return 'Sem expiração';
+    const d = new Date(pin.data_expiracao);
+    return d.toLocaleDateString('pt-BR');
+}
+function formatExpiryDays(pin) {
+    if (isLifetimePlan(pin.duracao_meses)) return 'Sem expiração';
+    const exp = new Date(pin.data_expiracao);
+    const dias = Math.ceil((exp - new Date()) / (1000 * 60 * 60 * 24));
+    return dias > 0 ? `${dias} dias` : 'Expirado';
+}
+function getLifetimeExpiryIso() {
+    return LIFETIME_ISO;
+}
+
+// ==================== TOAST ====================
+let toastTimer = null;
+function showToast(msg, warn = false) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast' + (warn ? ' warn' : '');
+    t.style.display = 'block';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.style.display = 'none'; }, 3800);
+}
+
+// ==================== CACHE / UPDATE ====================
+async function limparCacheEAtualizar() {
+    try {
+        if ('serviceWorker' in navigator) {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            for (const r of regs) {
+                try { r.active?.postMessage({ type: 'SKIP_WAITING' }); } catch(e) {}
+                await r.unregister();
+            }
+        }
+        if ('caches' in window) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map(k => caches.delete(k)));
+        }
+    } catch (e) {
+        console.warn('Erro ao limpar cache:', e);
+    }
+    const url = new URL(window.location.href);
+    url.searchParams.set('v', Date.now());
+    window.location.href = url.toString();
+}
 
 // ==================== TEMA ====================
 function initTheme() {
@@ -970,6 +1090,7 @@ function setupEventListeners() {
 
     document.addEventListener('input', (e) => {
         if (e.target && e.target.id === 'conn-qtd') atualizarCustoModalConexao();
+        if (e.target && e.target.id === 'plano-select') atualizarInfoModalPlano();
     });
 }
 
@@ -983,6 +1104,32 @@ async function init() {
     } else {
         showLoginScreen();
     }
+
+    // Atualiza quando voltar para a aba/app
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && currentUser && revendedorData) {
+            scheduleReload(200);
+        }
+    });
+    window.addEventListener('focus', () => {
+        if (currentUser && revendedorData) scheduleReload(300);
+    });
+}
+
+function scheduleReload(delay = 350) {
+    clearTimeout(reloadDebounce);
+    reloadDebounce = setTimeout(async () => {
+        if (!currentUser || !revendedorData) return;
+        await loadConfig();
+        await loadRevendedorData();
+        await loadPacotesPublicos();
+        await loadPlanosPublicos();
+        await loadStats();
+        await loadExtraStats();
+        await loadPins();
+        await loadClientes();
+        aplicarRegrasTipoCliente();
+    }, delay);
 }
 
 async function loadConfig() {
@@ -997,8 +1144,15 @@ async function loadConfig() {
             whatsapp_suporte: 'https://wa.me/message/PWMMI3VQ4LGLP1',
             custo_conexao_creditos: 1,
             custo_conexao_reais: 9,
-            limite_pins_dia_especial: 100
+            limite_pins_dia_especial: 100,
+            limite_vitalicio_dia_especial: 5
         };
+    }
+    if (configGlobal.limite_vitalicio_dia_especial === undefined || configGlobal.limite_vitalicio_dia_especial === null) {
+        configGlobal.limite_vitalicio_dia_especial = 5;
+    }
+    if (configGlobal.limite_pins_dia_especial === undefined || configGlobal.limite_pins_dia_especial === null) {
+        configGlobal.limite_pins_dia_especial = 100;
     }
     const supportLink = document.getElementById('support-link');
     if (supportLink) supportLink.href = configGlobal.whatsapp_suporte || '#';
@@ -1053,11 +1207,31 @@ async function loadDashboard() {
     await loadPins();
     await loadClientes();
     aplicarRegrasTipoCliente();
+    setupRealtime();
 
-    setTimeout(() => verificarPedidosRejeitados(), 2000);
+    setTimeout(() => verificarPedidosRejeitados(), 1500);
     if (!window.intervalRejeicao) {
         window.intervalRejeicao = setInterval(verificarPedidosRejeitados, 15000);
     }
+}
+
+// ==================== REALTIME ====================
+function setupRealtime() {
+    if (realtimeChannel) {
+        try { supabaseClient.removeChannel(realtimeChannel); } catch(e) {}
+    }
+    realtimeChannel = supabaseClient
+        .channel('b13l-painel-realtime')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'pins_gerados' }, () => scheduleReload(300))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'revendedores' }, () => scheduleReload(300))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'pedidos' }, () => {
+            scheduleReload(300);
+            verificarPedidosRejeitados();
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'configuracoes' }, () => scheduleReload(200))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'pacotes_creditos' }, () => scheduleReload(300))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'planos_pin' }, () => scheduleReload(300))
+        .subscribe();
 }
 
 async function loadRevendedorData() {
@@ -1074,7 +1248,29 @@ function isEspecial() {
     return revendedorData && revendedorData.tipo_cliente === 'especial';
 }
 
-function aplicarRegrasTipoCliente() {
+async function calculateDailySpecialState() {
+    dailyState.limiteTotal = parseInt(configGlobal.limite_pins_dia_especial ?? 100);
+    dailyState.limiteVitalicio = parseInt(configGlobal.limite_vitalicio_dia_especial ?? 5);
+
+    if (!revendedorData) return;
+
+    const inicioDia = new Date();
+    inicioDia.setHours(0, 0, 0, 0);
+
+    const { data: pinsHoje } = await supabaseClient
+        .from('pins_gerados')
+        .select('duracao_meses')
+        .eq('revendedor_id', revendedorData.id)
+        .gte('created_at', inicioDia.toISOString());
+
+    const lista = pinsHoje || [];
+    dailyState.pinsHojeTotal = lista.length;
+    dailyState.pinsHojeVitalicio = lista.filter(p => isLifetimePlan(p.duracao_meses)).length;
+    dailyState.restantesTotal = Math.max(0, dailyState.limiteTotal - dailyState.pinsHojeTotal);
+    dailyState.restantesVitalicio = Math.max(0, dailyState.limiteVitalicio - dailyState.pinsHojeVitalicio);
+}
+
+async function aplicarRegrasTipoCliente() {
     const especial = isEspecial();
     const badge = document.getElementById('user-badge');
     const banner = document.getElementById('special-banner-container');
@@ -1082,20 +1278,46 @@ function aplicarRegrasTipoCliente() {
     const quickBuy = document.getElementById('quick-buy-btn');
     const comprarPage = document.getElementById('comprar-page');
 
+    const cardTitle = document.getElementById('card-credits-title');
+    const cardSub = document.getElementById('card-credits-subtitle');
+    const totalCard = document.getElementById('total-credits');
+    const sidebarCred = document.getElementById('sidebar-credits');
+    const sidebarLabel = document.getElementById('sidebar-credits-label');
+
     if (especial) {
+        await calculateDailySpecialState();
         badge.innerHTML = `<span class="status-badge" style="background:rgba(0,255,255,0.15);color:#00ffff;border:1px solid #00ffff;">⭐ CLIENTE ESPECIAL</span>`;
-        document.getElementById('sidebar-credits-label').textContent = 'PINs grátis/dia (até ' + (configGlobal.limite_pins_dia_especial || 100) + ')';
         menuComprar.style.display = 'none';
         quickBuy.style.display = 'none';
         comprarPage.classList.remove('active');
-        banner.innerHTML = `<div class="special-banner">⭐ Você é um <strong>Cliente Especial</strong>: pode gerar até ${configGlobal.limite_pins_dia_especial || 100} PINs por dia gratuitamente, sem precisar comprar créditos. Para adicionar ou manter conexões extras em um PIN, será cobrado via PIX (R$ ${parseFloat(configGlobal.custo_conexao_reais || 9).toFixed(2).replace('.', ',')} por conexão).</div>`;
+
+        sidebarCred.textContent = dailyState.restantesTotal;
+        sidebarLabel.innerHTML = `PINs restantes hoje (reseta 00:00)<br>Vitalício hoje: <strong>${dailyState.restantesVitalicio}/${dailyState.limiteVitalicio}</strong>`;
+
+        cardTitle.textContent = 'Gerações Restantes Hoje';
+        totalCard.textContent = dailyState.restantesTotal;
+        cardSub.textContent = `Limite: ${dailyState.limiteTotal}/dia • Vitalício restam ${dailyState.restantesVitalicio} hoje`;
+
+        banner.innerHTML = `
+            <div class="special-banner">
+                ⭐ Você é um <strong>Cliente Especial</strong>: pode gerar até <strong>${dailyState.limiteTotal} PINs por dia</strong> gratuitamente (reseta às 00:00).<br>
+                🔑 PINs Vitalícios: máximo <strong>${dailyState.limiteVitalicio} por dia</strong> (já usados hoje: ${dailyState.pinsHojeVitalicio}/${dailyState.limiteVitalicio}).<br>
+                🔌 Conexões extras: R$ ${parseFloat(configGlobal.custo_conexao_reais || 9).toFixed(2).replace('.', ',')} por conexão via PIX.
+            </div>
+        `;
     } else {
         badge.innerHTML = `<span class="status-badge" style="background:rgba(0,255,0,0.15);color:var(--text-main);border:1px solid var(--border-green);">CLIENTE COMUM</span>`;
-        document.getElementById('sidebar-credits-label').textContent = 'créditos';
+        sidebarLabel.textContent = 'créditos';
+        sidebarCred.textContent = revendedorData?.creditos ?? 0;
+        cardTitle.textContent = 'Total de Créditos';
+        totalCard.textContent = revendedorData?.creditos ?? 0;
+        cardSub.textContent = 'Saldo atual';
         menuComprar.style.display = 'block';
         quickBuy.style.display = 'block';
         banner.innerHTML = '';
     }
+
+    await loadPlanosPublicos(); // atualiza o select com os restantes do dia
 }
 
 async function loadPacotesPublicos() {
@@ -1132,12 +1354,25 @@ async function loadPlanosPublicos() {
         { meses: 2, creditos_custo: 2 },
         { meses: 3, creditos_custo: 3 },
         { meses: 6, creditos_custo: 6 },
-        { meses: 12, creditos_custo: 12 }
+        { meses: 12, creditos_custo: 12 },
+        { meses: 24, creditos_custo: 24 },
+        { meses: LIFETIME_MONTHS, creditos_custo: 500 }
     ];
 
+    const esp = isEspecial();
     select.innerHTML = planosGlobal.map(p => {
-        const custoTxt = isEspecial() ? 'Grátis (Especial)' : `${p.creditos_custo} crédito(s)`;
-        return `<option value="${p.meses}" data-custo="${p.creditos_custo}">${p.meses} Mês(es) (${custoTxt})</option>`;
+        const vida = isLifetimePlan(p.meses);
+        let label = formatPlanName(p.meses);
+        if (esp) {
+            if (vida) {
+                label += ` (Grátis - restam ${dailyState.restantesVitalicio} vitalícios hoje)`;
+            } else {
+                label += ` (Grátis - restam ${dailyState.restantesTotal} PINs hoje)`;
+            }
+        } else {
+            label += ` (${p.creditos_custo} crédito(s))`;
+        }
+        return `<option value="${p.meses}" data-custo="${p.creditos_custo}">${label}</option>`;
     }).join('');
 }
 
@@ -1148,22 +1383,26 @@ async function loadStats() {
     document.getElementById('total-pins').textContent = totalPins || 0;
 
     const now = new Date().toISOString();
-    const { count: activePins } = await supabaseClient
-        .from('pins_gerados').select('*', { count: 'exact' })
-        .eq('revendedor_id', revendedorData.id).eq('status', 'ativo').gt('data_expiracao', now);
-    document.getElementById('active-pins').textContent = activePins || 0;
+    const { data: allPins } = await supabaseClient
+        .from('pins_gerados').select('status, data_expiracao, duracao_meses')
+        .eq('revendedor_id', revendedorData.id);
 
-    const { count: inactivePins } = await supabaseClient
-        .from('pins_gerados').select('*', { count: 'exact' })
-        .eq('revendedor_id', revendedorData.id).eq('status', 'inativo');
-    document.getElementById('inactive-pins').textContent = inactivePins || 0;
+    let ativos = 0, inativos = 0;
+    (allPins || []).forEach(p => {
+        const isVida = isLifetimePlan(p.duracao_meses);
+        const expirado = !isVida && new Date(p.data_expiracao) < new Date();
+        if (expirado) return;
+        if (p.status === 'ativo') ativos++;
+        else if (p.status === 'inativo') inativos++;
+    });
+    document.getElementById('active-pins').textContent = ativos;
+    document.getElementById('inactive-pins').textContent = inativos;
 }
 
-// ==================== ESTATÍSTICAS EXTRAS (DASHBOARD) ====================
+// ==================== ESTATÍSTICAS EXTRAS ====================
 async function loadExtraStats() {
     if (!revendedorData) return;
 
-    // 1) Buscar pedidos aprovados do revendedor
     const { data: pedidos } = await supabaseClient
         .from('pedidos')
         .select('*')
@@ -1197,7 +1436,6 @@ async function loadExtraStats() {
     document.getElementById('stat-mes-conexoes').textContent = mesConexoes;
     document.getElementById('stat-total-valor').textContent = 'R$ ' + totalValor.toFixed(2).replace('.', ',');
 
-    // 2) Buscar todos os PINs para conexões, distribuição de planos e ranking de clientes
     const { data: pins } = await supabaseClient
         .from('pins_gerados')
         .select('*')
@@ -1214,8 +1452,8 @@ async function loadExtraStats() {
         totalConexoes += c;
         extrasAtivas += Math.max(0, c - 1);
 
-        const dur = pin.duracao_meses || 1;
-        planoCount[dur] = (planoCount[dur] || 0) + 1;
+        const planoKey = isLifetimePlan(pin.duracao_meses) ? 'Vitalício' : `${pin.duracao_meses}m`;
+        planoCount[planoKey] = (planoCount[planoKey] || 0) + 1;
 
         const nome = (pin.nome_cliente || '').trim() || `PIN ${pin.pin}`;
         if (!clienteMap[nome]) clienteMap[nome] = { pins: 0, conexoes: 0 };
@@ -1226,19 +1464,18 @@ async function loadExtraStats() {
     document.getElementById('stat-total-conexoes').textContent = totalConexoes;
     document.getElementById('stat-extras-ativas').textContent = extrasAtivas;
 
-    // Distribuição por plano
     const distEl = document.getElementById('plan-distribution');
     const totalPinsCount = listaPins.length || 1;
-    const planosOrdenados = Object.entries(planoCount).sort((a, b) => Number(a[0]) - Number(b[0]));
+    const planosOrdenados = Object.entries(planoCount);
     if (!planosOrdenados.length) {
         distEl.innerHTML = `<div style="font-size:12px;opacity:0.75;">Sem PINs gerados para exibir distribuição.</div>`;
     } else {
-        distEl.innerHTML = planosOrdenados.map(([meses, qtd]) => {
+        distEl.innerHTML = planosOrdenados.map(([label, qtd]) => {
             const pct = Math.round((qtd / totalPinsCount) * 100);
             return `
                 <div class="bar-item">
                     <div class="bar-label">
-                        <span>Plano ${meses} mês(es)</span>
+                        <span>Plano ${label}</span>
                         <strong>${qtd} PIN(s) (${pct}%)</strong>
                     </div>
                     <div class="bar-track"><div class="bar-fill" style="width:${pct}%;"></div></div>
@@ -1247,7 +1484,6 @@ async function loadExtraStats() {
         }).join('');
     }
 
-    // Ranking de clientes / PINs
     const topEl = document.getElementById('top-clients-list');
     const ranking = Object.entries(clienteMap)
         .sort((a, b) => b[1].pins - a[1].pins)
@@ -1280,16 +1516,17 @@ async function loadPins() {
     if (pins && pins.length) {
         tbody.innerHTML = pins.map(pin => {
             const expiry = new Date(pin.data_expiracao);
+            const vida = isLifetimePlan(pin.duracao_meses);
             let status = pin.status;
-            if (expiry < new Date()) status = 'expirado';
+            if (!vida && expiry < new Date()) status = 'expirado';
             return `
                 <tr>
                     <td><strong style="color:var(--text-accent);">${pin.pin}</strong></td>
                     <td>${pin.nome_cliente || '-'}</td>
-                    <td>${pin.duracao_meses} mês(es)</td>
+                    <td>${formatPlanName(pin.duracao_meses)}</td>
                     <td>${pin.conexoes || 1}</td>
                     <td>${new Date(pin.created_at).toLocaleDateString('pt-BR')}</td>
-                    <td>${expiry.toLocaleDateString('pt-BR')}</td>
+                    <td>${formatExpiryDate(pin)}</td>
                     <td><span class="status-badge status-${status}">${status.toUpperCase()}</span></td>
                 </tr>
             `;
@@ -1312,12 +1549,12 @@ async function loadClientes() {
 
     if (clientes && clientes.length) {
         tbody.innerHTML = clientes.map(c => {
+            const vida = isLifetimePlan(c.duracao_meses);
             const expiry = new Date(c.data_expiracao);
-            const dias = Math.ceil((expiry - new Date()) / (1000 * 60 * 60 * 24));
             let status = c.status;
-            if (expiry < new Date()) status = 'expirado';
+            if (!vida && expiry < new Date()) status = 'expirado';
 
-            const conexoes = c.conexoes || 1;
+            const conexoes = parseInt(c.conexoes || 1);
             const extras = Math.max(0, conexoes - 1);
 
             let valorHtml = '';
@@ -1325,22 +1562,22 @@ async function loadClientes() {
                 const custoUnit = parseFloat(configGlobal.custo_conexao_reais || 9);
                 const totalReais = extras * custoUnit;
                 valorHtml = `
-                    <div style="font-size:12px;line-height:1.5;">
-                        Plano: ${c.duracao_meses}m (Grátis)<br>
+                    <div style="font-size:12px;line-height:1.45;">
+                        Plano: ${vida ? 'Vitalício' : c.duracao_meses + 'm'} (Grátis)<br>
                         Extras: ${extras} × R$ ${custoUnit.toFixed(2).replace('.', ',')}<br>
                         <strong style="color:var(--text-accent);">Total: R$ ${totalReais.toFixed(2).replace('.', ',')}</strong>
                     </div>
                 `;
             } else {
-                const plano = planosGlobal.find(p => p.meses === c.duracao_meses);
-                const baseCred = plano ? parseInt(plano.creditos_custo) : c.duracao_meses;
+                const plano = planosGlobal.find(p => Number(p.meses) === Number(c.duracao_meses));
+                const baseCred = plano ? parseInt(plano.creditos_custo) : (vida ? 500 : c.duracao_meses);
                 const custoExtraUnit = parseInt(configGlobal.custo_conexao_creditos || 1);
                 const custoExtra = extras * custoExtraUnit;
                 const totalCred = baseCred + custoExtra;
 
                 valorHtml = `
-                    <div style="font-size:12px;line-height:1.5;">
-                        Plano: ${c.duracao_meses}m (${baseCred} créd.)<br>
+                    <div style="font-size:12px;line-height:1.45;">
+                        Plano: ${vida ? 'Vitalício' : c.duracao_meses + 'm'} (${baseCred} créd.)<br>
                         Extras: ${extras} × ${custoExtraUnit} créd.<br>
                         <strong style="color:var(--text-accent);">Total: ${totalCred} créditos</strong>
                     </div>
@@ -1351,18 +1588,20 @@ async function loadClientes() {
                 <tr>
                     <td><strong style="color:var(--text-accent);">${c.pin}</strong></td>
                     <td>${c.nome_cliente || 'Sem nome'}</td>
-                    <td>${c.duracao_meses} mês(es)</td>
+                    <td>${formatPlanName(c.duracao_meses)}</td>
                     <td><strong>${conexoes}</strong></td>
                     <td>${valorHtml}</td>
-                    <td>${dias > 0 ? dias + ' dias' : 'Expirado'}</td>
+                    <td>${formatExpiryDays(c)}</td>
                     <td><span class="status-badge status-${status}">${status.toUpperCase()}</span></td>
                     <td>
-                        ${c.status === 'ativo' && expiry > new Date()
+                        ${c.status === 'ativo' && (vida || expiry > new Date())
                             ? `<button type="button" class="action-btn-small danger" onclick="togglePinStatus('${c.id}','${c.pin}','inativo')">Desativar</button>`
                             : c.status === 'inativo'
                             ? `<button type="button" class="action-btn-small success" onclick="togglePinStatus('${c.id}','${c.pin}','ativo')">Ativar</button>`
                             : ''}
                         <button type="button" class="action-btn-small conn" onclick="abrirModalConexao('${c.pin}', ${conexoes})">➕ Conexão</button>
+                        <button type="button" class="action-btn-small plan" onclick="abrirModalAlterarPlano('${c.id}','${c.pin}', ${c.duracao_meses})">🔄 Plano</button>
+                        ${!vida ? `<button type="button" class="action-btn-small grace" onclick="adicionarDiasConfianca('${c.id}','${c.pin}')">➕3d Confiança</button>` : ''}
                         <button type="button" class="action-btn-small" onclick="renovarPin('${c.id}','${c.pin}')">Renovar</button>
                         <button type="button" class="action-btn-small danger" onclick="excluirPin('${c.id}','${c.pin}')">Excluir</button>
                     </td>
@@ -1371,6 +1610,166 @@ async function loadClientes() {
         }).join('');
     } else {
         tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;">Nenhum PIN cadastrado</td></tr>`;
+    }
+}
+
+// ==================== ALTERAR PLANO & +3 DIAS CONFIANÇA ====================
+let alterarPlanoPinId = null;
+let alterarPlanoPinCode = null;
+
+function abrirModalAlterarPlano(pinId, pinCode, duracaoAtual) {
+    alterarPlanoPinId = pinId;
+    alterarPlanoPinCode = pinCode;
+    document.getElementById('plano-pin-code').textContent = pinCode;
+
+    const sel = document.getElementById('plano-select');
+    sel.innerHTML = planosGlobal.map(p => {
+        const label = formatPlanName(p.meses);
+        const custo = isEspecial() ? 'Grátis' : `${p.creditos_custo} crédito(s)`;
+        return `<option value="${p.meses}" ${Number(p.meses) === Number(duracaoAtual) ? 'selected' : ''}>
+            ${label} (${custo})
+        </option>`;
+    }).join('');
+
+    atualizarInfoModalPlano();
+    document.getElementById('modal-plano').classList.add('active');
+}
+
+function atualizarInfoModalPlano() {
+    const sel = document.getElementById('plano-select');
+    const val = sel.value;
+    const plano = planosGlobal.find(p => String(p.meses) === String(val));
+    const info = document.getElementById('plano-custo-info');
+    if (!plano) return;
+
+    if (isEspecial()) {
+        if (isLifetimePlan(plano.meses)) {
+            info.textContent = `⭐ Cliente Especial: Vitalício grátis (limite diário de vitalícios: ${dailyState.restantesVitalicio} restantes hoje).`;
+        } else {
+            info.textContent = '⭐ Cliente Especial: troca de plano gratuita.';
+        }
+    } else {
+        info.textContent = `💳 Cliente Comum: será debitado ${plano.creditos_custo} crédito(s) do seu saldo (atual: ${revendedorData?.creditos ?? 0}).`;
+    }
+}
+
+function fecharModalPlano() {
+    document.getElementById('modal-plano').classList.remove('active');
+    alterarPlanoPinId = null;
+    alterarPlanoPinCode = null;
+}
+
+async function confirmarAlterarPlano() {
+    if (!alterarPlanoPinId) return;
+    const novoMeses = Number(document.getElementById('plano-select').value);
+    const plano = planosGlobal.find(p => Number(p.meses) === novoMeses);
+    if (!plano) return alert('Plano inválido.');
+
+    const vida = isLifetimePlan(novoMeses);
+
+    try {
+        if (isEspecial()) {
+            if (vida) {
+                await calculateDailySpecialState();
+                if (dailyState.restantesVitalicio <= 0) {
+                    return alert(`Limite diário de ${dailyState.limiteVitalicio} PINs Vitalícios atingido para Cliente Especial.`);
+                }
+            }
+        } else {
+            const custo = parseInt(plano.creditos_custo || 0);
+            if ((revendedorData.creditos || 0) < custo) {
+                return alert(`Créditos insuficientes! Precisa de ${custo} crédito(s) e tem ${revendedorData.creditos || 0}.`);
+            }
+        }
+
+        const novaExp = vida ? getLifetimeExpiryIso() : (() => {
+            const d = new Date();
+            d.setMonth(d.getMonth() + novoMeses);
+            return d.toISOString();
+        })();
+
+        const { error: upErr } = await supabaseClient.from('pins_gerados').update({
+            duracao_meses: novoMeses,
+            data_expiracao: novaExp,
+            status: 'ativo'
+        }).eq('id', alterarPlanoPinId);
+        if (upErr) throw upErr;
+
+        if (!isEspecial()) {
+            const custo = parseInt(plano.creditos_custo || 0);
+            await supabaseClient.from('revendedores')
+                .update({ creditos: (revendedorData.creditos || 0) - custo })
+                .eq('id', revendedorData.id);
+        }
+
+        const { data: pinRow } = await supabaseClient
+            .from('pins_gerados').select('conexoes').eq('id', alterarPlanoPinId).maybeSingle();
+        const conexoesAtuais = parseInt(pinRow?.conexoes || 1);
+
+        const nowIso = new Date().toISOString();
+        await fetch(
+            `https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${alterarPlanoPinCode}?updateMask.fieldPaths=expirationDate&updateMask.fieldPaths=isActive&updateMask.fieldPaths=maxDevices&updateMask.fieldPaths=updatedAt&key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`,
+            {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    fields: {
+                        expirationDate: { timestampValue: novaExp },
+                        isActive: { booleanValue: true },
+                        maxDevices: { doubleValue: Number(conexoesAtuais) },
+                        updatedAt: { timestampValue: nowIso }
+                    }
+                })
+            }
+        ).catch(() => {});
+
+        fecharModalPlano();
+        showToast(`✅ Plano do PIN ${alterarPlanoPinCode} alterado para ${formatPlanName(novoMeses)}!`);
+        scheduleReload(150);
+    } catch (err) {
+        alert('Erro ao alterar plano: ' + err.message);
+    }
+}
+
+async function adicionarDiasConfianca(pinId, pinCode) {
+    if (!confirm(`Adicionar +3 dias de confiança ao PIN ${pinCode}?`)) return;
+    try {
+        const { data: pin, error: pErr } = await supabaseClient
+            .from('pins_gerados').select('*').eq('id', pinId).single();
+        if (pErr || !pin) throw new Error('PIN não encontrado.');
+        if (isLifetimePlan(pin.duracao_meses)) return alert('PIN Vitalício não precisa de dias extras.');
+
+        const hoje = new Date();
+        const expAtual = new Date(pin.data_expiracao);
+        const base = expAtual > hoje ? expAtual : hoje;
+        base.setDate(base.getDate() + 3);
+        const novaExp = base.toISOString();
+
+        await supabaseClient.from('pins_gerados').update({
+            data_expiracao: novaExp,
+            status: 'ativo'
+        }).eq('id', pinId);
+
+        const nowIso = new Date().toISOString();
+        await fetch(
+            `https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${pinCode}?updateMask.fieldPaths=expirationDate&updateMask.fieldPaths=isActive&updateMask.fieldPaths=updatedAt&key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`,
+            {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    fields: {
+                        expirationDate: { timestampValue: novaExp },
+                        isActive: { booleanValue: true },
+                        updatedAt: { timestampValue: nowIso }
+                    }
+                })
+            }
+        ).catch(() => {});
+
+        showToast(`✅ +3 dias adicionados! Nova validade: ${base.toLocaleDateString('pt-BR')}`);
+        scheduleReload(150);
+    } catch (err) {
+        alert('Erro ao adicionar +3 dias: ' + err.message);
     }
 }
 
@@ -1428,7 +1827,7 @@ async function confirmarConexao() {
         if (!pinData || !pinData.length) return alert('PIN não encontrado');
 
         const pin = pinData[0];
-        const novasConexoes = (pin.conexoes || 1) + qtd;
+        const novasConexoes = parseInt(pin.conexoes || 1) + qtd;
 
         await supabaseClient.from('pins_gerados').update({ conexoes: novasConexoes }).eq('id', pin.id);
         await supabaseClient.from('revendedores').update({ creditos: revendedorData.creditos - custoCred }).eq('id', revendedorData.id);
@@ -1451,11 +1850,7 @@ async function confirmarConexao() {
 
         fecharModalConexao();
         alert(`✅ +${qtd} conexão(ões) adicionada(s) ao PIN ${conexaoPinTarget}!\nTotal agora: ${novasConexoes}`);
-        await loadRevendedorData();
-        await loadStats();
-        await loadExtraStats();
-        await loadPins();
-        await loadClientes();
+        scheduleReload(100);
     } catch (err) {
         alert('Erro ao adicionar conexão: ' + err.message);
     }
@@ -1464,6 +1859,7 @@ async function confirmarConexao() {
 async function abrirModalPagamentoConexao(pinCode, qtd, totalReais) {
     await loadConfig();
     paymentMode = 'conexao';
+    paymentSubmitted = false;
     selectedCredits = 0;
     selectedPrice = totalReais;
     conexaoQtdTemp = qtd;
@@ -1478,6 +1874,7 @@ async function abrirModalPagamentoConexao(pinCode, qtd, totalReais) {
 async function selectPackage(credits, price) {
     await loadConfig();
     paymentMode = 'creditos';
+    paymentSubmitted = false;
     selectedCredits = credits;
     selectedPrice = price;
     document.getElementById('payment-modal-title').textContent = 'Finalizar Compra de Créditos';
@@ -1487,8 +1884,9 @@ async function selectPackage(credits, price) {
     document.getElementById('payment-modal').classList.add('active');
 }
 
-function closeModal() {
+function closeModal(manual = false) {
     const modal = document.getElementById('payment-modal');
+    const wasOpen = modal && modal.classList.contains('active');
     if (modal) modal.classList.remove('active');
     const success = document.getElementById('payment-success');
     if (success) success.style.display = 'none';
@@ -1498,6 +1896,12 @@ function closeModal() {
     const fl = document.getElementById('file-label'); if (fl) fl.textContent = '📄 Clique para selecionar o comprovante';
     const btn = document.getElementById('payment-btn');
     if (btn) { btn.disabled = false; btn.textContent = 'Enviar Comprovante'; }
+
+    // Aviso rápido ao fechar pagamento de conexão sem concluir
+    if (manual && wasOpen && !paymentSubmitted && (paymentMode === 'conexao' || paymentMode === 'renovacao_conexao')) {
+        showToast('⚠️ Pedido fechado! As conexões extras NÃO foram adicionadas.', true);
+    }
+    paymentSubmitted = false;
 }
 
 function copyPixKey() {
@@ -1552,7 +1956,7 @@ async function handlePayment(e) {
 
             if (pinData && pinData.length) {
                 const pin = pinData[0];
-                const novasConexoes = (pin.conexoes || 1) + qtd;
+                const novasConexoes = parseInt(pin.conexoes || 1) + qtd;
                 await supabaseClient.from('pins_gerados').update({ conexoes: novasConexoes }).eq('id', pin.id);
 
                 const nowIso = new Date().toISOString();
@@ -1602,14 +2006,11 @@ async function handlePayment(e) {
             if (pedErr) throw pedErr;
         }
 
+        paymentSubmitted = true;
         document.getElementById('payment-success').style.display = 'block';
-        await loadRevendedorData();
-        await loadStats();
-        await loadExtraStats();
-        await loadPins();
-        await loadClientes();
+        scheduleReload(100);
 
-        setTimeout(() => closeModal(), 2000);
+        setTimeout(() => closeModal(false), 2000);
     } catch (err) {
         alert('Erro: ' + err.message);
         btn.disabled = false;
@@ -1628,17 +2029,16 @@ async function generatePin(e) {
     const selectedOption = document.getElementById('pin-duration').selectedOptions[0];
     const custoCreditos = parseInt(selectedOption.dataset.custo || duration);
     const clientName = document.getElementById('client-name').value;
+    const vida = isLifetimePlan(duration);
 
     try {
         if (isEspecial()) {
-            const limite = configGlobal.limite_pins_dia_especial || 100;
-            const inicioDia = new Date(); inicioDia.setHours(0, 0, 0, 0);
-            const { count: pinsHoje } = await supabaseClient
-                .from('pins_gerados').select('*', { count: 'exact' })
-                .eq('revendedor_id', revendedorData.id)
-                .gte('created_at', inicioDia.toISOString());
-            if ((pinsHoje || 0) >= limite) {
-                throw new Error(`Limite diário de ${limite} PINs atingido para Cliente Especial.`);
+            await calculateDailySpecialState();
+            if (dailyState.pinsHojeTotal >= dailyState.limiteTotal) {
+                throw new Error(`Limite diário de ${dailyState.limiteTotal} PINs atingido para Cliente Especial. Aguarde 00:00.`);
+            }
+            if (vida && dailyState.pinsHojeVitalicio >= dailyState.limiteVitalicio) {
+                throw new Error(`Limite diário de ${dailyState.limiteVitalicio} PINs Vitalícios atingido para Cliente Especial hoje.`);
             }
         } else {
             if ((revendedorData.creditos || 0) < custoCreditos) {
@@ -1647,8 +2047,13 @@ async function generatePin(e) {
         }
 
         const pin = Math.floor(100000 + Math.random() * 900000).toString();
-        const expiryDate = new Date();
-        expiryDate.setMonth(expiryDate.getMonth() + duration);
+        let expiryDate;
+        if (vida) {
+            expiryDate = new Date(getLifetimeExpiryIso());
+        } else {
+            expiryDate = new Date();
+            expiryDate.setMonth(expiryDate.getMonth() + duration);
+        }
         const nowIso = new Date().toISOString();
 
         const firestoreUrl = `https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins?documentId=${pin}&key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`;
@@ -1690,16 +2095,12 @@ async function generatePin(e) {
         }
 
         document.getElementById('generated-pin').textContent = pin;
-        document.getElementById('pin-expiry').textContent = expiryDate.toLocaleDateString('pt-BR');
+        document.getElementById('pin-expiry').textContent = vida ? 'Vitalício (Sem expiração)' : expiryDate.toLocaleDateString('pt-BR');
         document.getElementById('pin-result').style.display = 'block';
 
-        await loadRevendedorData();
-        await loadStats();
-        await loadExtraStats();
-        await loadPins();
-        await loadClientes();
         e.target.reset();
-        alert('✅ PIN gerado com sucesso!');
+        showToast(`✅ PIN gerado com sucesso! ${vida ? '(Vitalício)' : ''}`);
+        scheduleReload(100);
     } catch (err) {
         alert('❌ ' + err.message);
         console.error(err);
@@ -1728,10 +2129,7 @@ async function togglePinStatus(pinId, pinCode, novoStatus) {
         );
         if (!fbRes.ok) console.error('Erro Firebase status:', await fbRes.text());
 
-        await loadStats();
-        await loadExtraStats();
-        await loadPins();
-        await loadClientes();
+        scheduleReload(100);
     } catch (err) {
         alert('Erro: ' + err.message);
     }
@@ -1739,18 +2137,20 @@ async function togglePinStatus(pinId, pinCode, novoStatus) {
 
 // ==================== RENOVAÇÃO COM CONEXÕES ====================
 async function renovarPin(pinId, pinCode) {
-    const meses = prompt('Quantos meses deseja renovar?', '1');
-    if (!meses) return;
+    const mesesInput = prompt('Quantos meses deseja renovar? (Digite 300000 para Vitalício)', '1');
+    if (!mesesInput) return;
 
-    const duration = parseInt(meses);
+    const duration = parseInt(mesesInput);
     if (isNaN(duration) || duration <= 0) return alert('Número inválido de meses.');
+
+    const vida = isLifetimePlan(duration);
 
     try {
         const { data: pin, error: pinErr } = await supabaseClient
             .from('pins_gerados').select('*').eq('id', pinId).single();
         if (pinErr || !pin) throw new Error('PIN não encontrado.');
 
-        const plano = planosGlobal.find(p => p.meses === duration);
+        const plano = planosGlobal.find(p => Number(p.meses) === duration);
         const baseCreditos = plano ? parseInt(plano.creditos_custo) : duration;
 
         const conexoesAtuais = parseInt(pin.conexoes || 1);
@@ -1759,13 +2159,20 @@ async function renovarPin(pinId, pinCode) {
         let custoExtraReais = 0;
         let extraConexoes = 0;
 
+        if (isEspecial() && vida) {
+            await calculateDailySpecialState();
+            if (dailyState.restantesVitalicio <= 0) {
+                return alert(`Limite diário de ${dailyState.limiteVitalicio} PINs Vitalícios atingido para Cliente Especial.`);
+            }
+        }
+
         if (conexoesAtuais > 1) {
             extraConexoes = conexoesAtuais - 1;
 
             if (isEspecial()) {
                 custoExtraReais = extraConexoes * parseFloat(configGlobal.custo_conexao_reais || 9);
                 const querPagar = confirm(
-                    `⭐ Cliente Especial — Renovação do plano é grátis.\n\n` +
+                    `⭐ Cliente Especial — Renovação ${vida ? 'Vitalícia' : 'do plano'} é grátis.\n\n` +
                     `Este PIN possui ${conexoesAtuais} conexões (${extraConexoes} extra).\n` +
                     `Para MANTER as ${conexoesAtuais} conexões, será cobrado R$ ${custoExtraReais.toFixed(2).replace('.', ',')} via PIX.\n\n` +
                     `OK = Manter ${conexoesAtuais} conexões e pagar via PIX\n` +
@@ -1798,10 +2205,19 @@ async function renovarPin(pinId, pinCode) {
 
         const hoje = new Date();
         const exp = new Date(pin.data_expiracao);
-        const base = exp > hoje ? exp : hoje;
-        base.setMonth(base.getMonth() + duration);
-        const novaExp = base.toISOString();
-        const novaDuracao = (pin.duracao_meses || 0) + duration;
+        let base, novaExp, novaDuracao;
+
+        if (vida) {
+            base = new Date(getLifetimeExpiryIso());
+            novaExp = base.toISOString();
+            novaDuracao = LIFETIME_MONTHS;
+        } else {
+            base = exp > hoje ? exp : hoje;
+            base.setMonth(base.getMonth() + duration);
+            novaExp = base.toISOString();
+            novaDuracao = isLifetimePlan(pin.duracao_meses) ? duration : ((pin.duracao_meses || 0) + duration);
+        }
+
         const novasConexoes = manterConexoes ? conexoesAtuais : 1;
 
         await supabaseClient.from('pins_gerados').update({
@@ -1838,6 +2254,7 @@ async function renovarPin(pinId, pinCode) {
         if (isEspecial() && manterConexoes && conexoesAtuais > 1) {
             await loadConfig();
             paymentMode = 'renovacao_conexao';
+            paymentSubmitted = false;
             selectedCredits = 0;
             selectedPrice = custoExtraReais;
             conexaoPinTarget = pinCode;
@@ -1849,16 +2266,12 @@ async function renovarPin(pinId, pinCode) {
             renderPixInfoModal();
             document.getElementById('payment-modal').classList.add('active');
 
-            alert(`✅ PIN renovado até ${base.toLocaleDateString('pt-BR')}!\nAgora envie o comprovante PIX de R$ ${custoExtraReais.toFixed(2).replace('.', ',')} para manter as ${conexoesAtuais} conexões.`);
+            alert(`✅ PIN renovado ${vida ? 'como Vitalício' : 'até ' + base.toLocaleDateString('pt-BR')}!\nAgora envie o comprovante PIX de R$ ${custoExtraReais.toFixed(2).replace('.', ',')} para manter as ${conexoesAtuais} conexões.`);
         } else {
-            alert(`✅ PIN ${pinCode} renovado até ${base.toLocaleDateString('pt-BR')}! Conexões: ${novasConexoes}`);
+            alert(`✅ PIN ${pinCode} renovado ${vida ? 'como Vitalício' : 'até ' + base.toLocaleDateString('pt-BR')}! Conexões: ${novasConexoes}`);
         }
 
-        await loadRevendedorData();
-        await loadStats();
-        await loadExtraStats();
-        await loadPins();
-        await loadClientes();
+        scheduleReload(100);
     } catch (err) {
         alert('Erro ao renovar PIN: ' + err.message);
         console.error(err);
@@ -1870,19 +2283,24 @@ async function excluirPin(pinId, pinCode) {
     try {
         await supabaseClient.from('pins_gerados').delete().eq('id', pinId);
         await fetch(`https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${pinCode}?key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`, { method: 'DELETE' }).catch(()=>{});
-        alert('✅ PIN excluído!');
-        await loadStats();
-        await loadExtraStats();
-        await loadPins();
-        await loadClientes();
+        showToast('✅ PIN excluído!');
+        scheduleReload(100);
     } catch (err) { alert('Erro: ' + err.message); }
 }
 
 // ==================== REJEIÇÕES ====================
 function mostrarModalRejeicao(pedido) {
-    document.getElementById('rej-creditos').textContent = pedido.tipo === 'conexao' ? `+${pedido.conexoes_qtd} conexão(ões)` : pedido.creditos;
+    const usuarioNome = revendedorData?.nome || 'Usuário';
+    const pinAlvo = pedido.pin_alvo ? String(pedido.pin_alvo) : 'Sem PIN (Compra de Créditos)';
+    const itemTxt = pedido.tipo === 'conexao'
+        ? `+${pedido.conexoes_qtd || 0} conexão(ões) extras`
+        : `${pedido.creditos || 0} crédito(s)`;
+
+    document.getElementById('rej-usuario').textContent = usuarioNome;
+    document.getElementById('rej-pin').textContent = pinAlvo;
+    document.getElementById('rej-creditos').textContent = itemTxt;
     document.getElementById('rej-valor').textContent = parseFloat(pedido.valor || 0).toFixed(2).replace('.', ',');
-    document.getElementById('rej-data').textContent = new Date(pedido.rejeitado_em || Date.now()).toLocaleString('pt-BR');
+    document.getElementById('rej-data').textContent = new Date(pedido.rejeitado_em || pedido.created_at || Date.now()).toLocaleString('pt-BR');
     document.getElementById('rej-motivo').textContent = pedido.observacoes || 'Comprovante inválido';
     document.getElementById('modal-rejeicao').style.display = 'flex';
 }
@@ -2013,7 +2431,6 @@ document.getElementById('installButton')?.addEventListener('click', async () => 
     document.getElementById('installButton').style.display = 'none';
 });
 
-// Init imediato e seguro
 initTheme();
 try { setupEventListeners(); } catch (e) { console.error('Erro eventos:', e); }
 init();
