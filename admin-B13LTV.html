@@ -692,6 +692,7 @@ async function rejeitarPedido(pedidoId, revendedorId, creditos, tipo, pinAlvo, c
         const rev = revData[0];
 
         if (tipo !== 'conexao') {
+            // Pedido de créditos: remove créditos e pergunta se exclui PINs recentes
             const trintaMin = new Date(Date.now() - 30 * 60 * 1000).toISOString();
             const { data: pinsRecentes } = await supabaseClient
                 .from('pins_gerados').select('*')
@@ -704,7 +705,10 @@ async function rejeitarPedido(pedidoId, revendedorId, creditos, tipo, pinAlvo, c
                 if (confirm(`PINs recentes encontrados:\n${lista}\n\nDeseja excluí-los?`)) {
                     for (const pin of pinsRecentes) {
                         await supabaseClient.from('pins_gerados').delete().eq('id', pin.id);
-                        await fetch(`https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${pin.pin}?key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`, { method: 'DELETE' }).catch(()=>{});
+                        await fetch(
+                            `https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${pin.pin}?key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`,
+                            { method: 'DELETE' }
+                        ).catch(()=>{});
                     }
                 }
             }
@@ -713,24 +717,31 @@ async function rejeitarPedido(pedidoId, revendedorId, creditos, tipo, pinAlvo, c
                 .update({ creditos: Math.max(0, (rev.creditos || 0) - creditos) })
                 .eq('id', revendedorId);
         } else {
+            // Pedido de conexão: devolve conexões do PIN alvo no Supabase e no Firebase (maxDevices)
             const { data: pinData } = await supabaseClient
                 .from('pins_gerados').select('*')
                 .eq('revendedor_id', revendedorId)
                 .eq('pin', pinAlvo).limit(1);
+
             if (pinData && pinData.length) {
                 const pin = pinData[0];
                 const novasConexoes = Math.max(1, (pin.conexoes || 1) - conexoesQtd);
                 await supabaseClient.from('pins_gerados').update({ conexoes: novasConexoes }).eq('id', pin.id);
-                await fetch(`https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${pinAlvo}?updateMask.fieldPaths=maxDevices&updateMask.fieldPaths=updatedAt&key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-        fields: {
-            maxDevices: { doubleValue: Number(novasConexoes) },
-            updatedAt: { timestampValue: new Date().toISOString() }
-        }
-    })
-}).catch(()=>{});
+
+                const nowIso = new Date().toISOString();
+                await fetch(
+                    `https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${pinAlvo}?updateMask.fieldPaths=maxDevices&updateMask.fieldPaths=updatedAt&key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`,
+                    {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            fields: {
+                                maxDevices: { doubleValue: Number(novasConexoes) },
+                                updatedAt: { timestampValue: nowIso }
+                            }
+                        })
+                    }
+                ).catch(()=>{});
             }
         }
 
