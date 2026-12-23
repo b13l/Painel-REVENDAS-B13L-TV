@@ -1195,6 +1195,28 @@
     </div>
 </div>
 
+<!-- MODAL SMART TV EXPIRADO -->
+<div id="modal-smarttv-exp" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.95);z-index:9999;justify-content:center;align-items:center;padding:15px;">
+    <div style="background:linear-gradient(135deg,#1a1a1a,#3d2200);padding:28px;border-radius:16px;max-width:460px;width:100%;border:3px solid #ff9800;box-shadow:0 0 40px rgba(255,152,0,0.6);text-align:center;">
+        <div style="font-size:50px;margin-bottom:8px;">⏰</div>
+        <h2 style="color:#ffd700;margin-bottom:10px;">Dados Smart TV Expirados!</h2>
+        <p style="color:#fff;font-size:14px;line-height:1.5;margin-bottom:14px;">
+            O período gerado para <strong>Smart TV / Apps</strong> chegou ao fim.<br>
+            Os dados dos servidores foram removidos da tela. Gere novamente para continuar configurando.
+        </p>
+        <div style="background:rgba(255,152,0,0.15);border:1px solid #ff9800;padding:12px;border-radius:10px;margin-bottom:16px;font-size:13px;color:#fff;">
+            <div>📅 Expirou em: <strong id="smarttv-exp-data" style="color:#ffd700;"></strong></div>
+            <div>📦 Período anterior: <strong id="smarttv-exp-meses" style="color:#ffd700;"></strong></div>
+        </div>
+        <button type="button" onclick="irGerarSmartTvNovamente()" style="width:100%;padding:14px;background:#00ff00;color:#000;border:none;border-radius:10px;font-weight:bold;margin-bottom:10px;">
+            🔄 Gerar Novamente Agora
+        </button>
+        <button type="button" onclick="fecharModalSmartTvExpirado()" style="width:100%;padding:12px;background:rgba(255,255,255,0.12);color:#fff;border:1px solid #fff;border-radius:10px;">
+            Entendi
+        </button>
+    </div>
+</div>
+
 <!-- MODAL DOWNLOAD -->
 <div id="modal-download" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.95);z-index:9999;justify-content:center;align-items:center;overflow-y:auto;padding:15px;">
     <div style="background:linear-gradient(135deg,#1a1a1a,#0d3d0d);padding:28px;border-radius:16px;max-width:540px;width:100%;border:3px solid #00ff00;margin:15px 0;">
@@ -1230,7 +1252,7 @@
 </div>
 
 <script>
-const APP_VERSION = '2026-12-23-v9';
+const APP_VERSION = '2026-12-23-v10';
 const SUPABASE_URL = 'https://qtxdxamzfgidlpokoxci.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF0eGR4YW16ZmdpZGxwb2tveGNpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjkxMDA4MDIsImV4cCI6MjA4NDY3NjgwMn0.AbrqLecxFhFOLJQLylNpDqR3PkORJkhUrsxLzdL4gWw';
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -1250,9 +1272,10 @@ let realtimeChannel = null;
 let refreshDebounce = null;
 let updateAvailable = false;
 
-// Estado temporário Smart TV
-let smartTvPending = null; // { meses, custoCreditos, custoReais, live, vod, expDate }
+// Estado Smart TV
+let smartTvPending = null;
 let smartTvLastResult = null;
+let smartTvExpiryTimeout = null;
 
 let dailyState = {
     pinsHojeTotal: 0,
@@ -1314,13 +1337,13 @@ const CHAT_FAQS = [
     },
     {
         label: '📺 Dados Smart TV',
-        keywords: ['smart', 'tv', 'servidor', 'servidores', 'canais', 'filmes', 'series', 'séries', 'vod', 'live', 'dns', 'portal', 'configurar'],
+        keywords: ['smart', 'tv', 'servidor', 'servidores', 'canais', 'filmes', 'series', 'séries', 'vod', 'live', 'dns', 'portal', 'configurar', 'expirar', 'expirou'],
         answer: () => `📺 <b>Dados para Smart TV / Outros Apps:</b><br>
         • Vá em <b>Dados Smart TV</b> (ou no atalho dentro de Gerar PIN).<br>
         • Escolha o período de <b>1 a 12 meses</b>.<br>
         • O sistema busca no Firestore o servidor de <b>Canais (prioridade 1)</b> e o servidor de <b>Filmes e Séries (prioridade 1)</b>.<br>
         • <b>Cobrança:</b> mesmo valor em créditos por mês (1 mês = 1 crédito, etc.) para Comum e Especial. Comum desconta créditos; Especial paga via PIX equivalente.<br>
-        • Após gerar, use o botão <b>📋 Copiar Dados</b> para configurar o app na TV.`
+        • <b>Quando expirar:</b> os dados somem da tela, aparece um alerta avisando e o botão de copiar é bloqueado. No histórico, o item fica como Expirado e você pode clicar em <b>🔄 Renovar</b>.`
     },
     {
         label: '🔑 Gerar PIN',
@@ -1600,14 +1623,19 @@ async function init() {
     checkForUpdates();
     setInterval(checkForUpdates, 20000);
 
+    // Verificação periódica de expiração Smart TV
+    setInterval(() => verificarSmartTvExpiracao(true), 30000);
+
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden) {
             checkForUpdates();
+            verificarSmartTvExpiracao(true);
             if (currentUser && revendedorData) scheduleReload(50);
         }
     });
     window.addEventListener('focus', () => {
         checkForUpdates();
+        verificarSmartTvExpiracao(true);
         if (currentUser && revendedorData) scheduleReload(50);
     });
 
@@ -1639,6 +1667,7 @@ async function refreshAllData() {
         await aplicarRegrasTipoCliente();
         await atualizarCustoSmartTV();
         await loadSmartTVHistory();
+        verificarSmartTvExpiracao(true);
         if (chatInited) renderChatQuickButtons();
     }
 }
@@ -1723,7 +1752,11 @@ async function loadDashboard() {
     setupRealtime();
     initChatAjuda();
 
-    setTimeout(() => verificarPedidosRejeitados(), 1200);
+    setTimeout(() => {
+        verificarPedidosRejeitados();
+        verificarSmartTvExpiracao(true);
+    }, 1200);
+
     if (!window.intervalRejeicao) {
         window.intervalRejeicao = setInterval(verificarPedidosRejeitados, 15000);
     }
@@ -2169,13 +2202,12 @@ function getSmartTvCustoCreditos(meses) {
     const m = parseInt(meses) || 1;
     const plano = planosGlobal.find(p => Number(p.meses) === m);
     if (plano && plano.creditos_custo) return parseInt(plano.creditos_custo);
-    return m; // regra: 1 crédito por mês
+    return m;
 }
 
 function getSmartTvCustoReais(custoCreditos) {
     const pkg = pacotesGlobal.find(p => parseInt(p.creditos) === Number(custoCreditos));
     if (pkg && pkg.preco) return parseFloat(pkg.preco);
-    // fallback: R$ 9,00 por crédito (ou custo_conexao_reais)
     const unit = parseFloat(configGlobal.custo_conexao_reais || 9);
     return custoCreditos * unit;
 }
@@ -2249,7 +2281,6 @@ async function gerarDadosSmartTV() {
         expDate.setMonth(expDate.getMonth() + meses);
 
         if (isEspecial()) {
-            // Cliente Especial: paga via PIX equivalente
             await loadConfig();
             smartTvPending = {
                 meses,
@@ -2270,7 +2301,6 @@ async function gerarDadosSmartTV() {
             renderPixInfoModal();
             document.getElementById('payment-modal').classList.add('active');
         } else {
-            // Cliente Comum: debita créditos
             if ((revendedorData.creditos || 0) < custoCreditos) {
                 throw new Error(`Créditos insuficientes! Precisa de ${custoCreditos} crédito(s) e tem ${revendedorData.creditos || 0}.`);
             }
@@ -2301,13 +2331,11 @@ async function salvarSmartTvConfig(meses, expIso, live, vod) {
         servidor_vod: vod
     };
 
-    // Tenta salvar no Supabase (tabela smarttv_configs)
     try {
         const { error } = await supabaseClient.from('smarttv_configs').insert([payload]);
         if (error) console.warn('Aviso smarttv_configs:', error.message);
     } catch (e) {}
 
-    // Fallback local sempre salvo para histórico
     try {
         const key = `b13l_smarttv_${revendedorData.id}`;
         const list = JSON.parse(localStorage.getItem(key) || '[]');
@@ -2320,6 +2348,41 @@ async function salvarSmartTvConfig(meses, expIso, live, vod) {
         });
         localStorage.setItem(key, JSON.stringify(list.slice(0, 20)));
     } catch (e) {}
+}
+
+function isSmartTvExpired(expIso) {
+    if (!expIso) return true;
+    return new Date(expIso).getTime() <= Date.now();
+}
+
+function limparResultadoSmartTV() {
+    smartTvLastResult = null;
+    if (smartTvExpiryTimeout) {
+        clearTimeout(smartTvExpiryTimeout);
+        smartTvExpiryTimeout = null;
+    }
+    const container = document.getElementById('smarttv-result-container');
+    if (container) container.innerHTML = '';
+}
+
+function agendarExpiracaoSmartTV(expDate) {
+    if (smartTvExpiryTimeout) {
+        clearTimeout(smartTvExpiryTimeout);
+        smartTvExpiryTimeout = null;
+    }
+    const ms = new Date(expDate).getTime() - Date.now();
+    if (ms <= 0) {
+        onSmartTvExpirou({
+            meses: smartTvLastResult?.meses,
+            data_expiracao: expDate
+        });
+        return;
+    }
+    // Cap de ~24 dias (limite de setTimeout) + verificação periódica de 30s garante
+    const capped = Math.min(ms, 2147483000);
+    smartTvExpiryTimeout = setTimeout(() => {
+        verificarSmartTvExpiracao(true);
+    }, capped + 500);
 }
 
 function renderServerBox(title, server) {
@@ -2336,6 +2399,12 @@ function renderServerBox(title, server) {
 }
 
 function mostrarResultadoSmartTV(live, vod, meses, expDate) {
+    if (isSmartTvExpired(expDate)) {
+        limparResultadoSmartTV();
+        onSmartTvExpirou({ meses, data_expiracao: expDate });
+        return;
+    }
+
     smartTvLastResult = { live, vod, meses, expDate: new Date(expDate) };
     const container = document.getElementById('smarttv-result-container');
     if (!container) return;
@@ -2355,11 +2424,19 @@ function mostrarResultadoSmartTV(live, vod, meses, expDate) {
         </div>
     `;
     container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    agendarExpiracaoSmartTV(expDate);
 }
 
 function copiarDadosSmartTV() {
     if (!smartTvLastResult) return;
     const { live, vod, meses, expDate } = smartTvLastResult;
+
+    if (isSmartTvExpired(expDate)) {
+        limparResultadoSmartTV();
+        onSmartTvExpirou({ meses, data_expiracao: expDate });
+        return;
+    }
+
     const expStr = new Date(expDate).toLocaleDateString('pt-BR');
 
     let txt = `=== B13L TV — Configuração Smart TV / Apps ===\n`;
@@ -2388,6 +2465,71 @@ function copiarDadosSmartTV() {
     showToast('✅ Dados copiados para a área de transferência!');
 }
 
+function onSmartTvExpirou(item) {
+    const meses = item?.meses || '-';
+    const expDate = item?.data_expiracao || new Date();
+
+    limparResultadoSmartTV();
+
+    // Marca no localStorage para não exibir popup repetido do mesmo item
+    const notifKey = `b13l_smarttv_exp_notified_${meses}_${new Date(expDate).getTime()}`;
+    const already = localStorage.getItem(notifKey);
+    if (!already) {
+        localStorage.setItem(notifKey, '1');
+        mostrarModalSmartTvExpirado(meses, expDate);
+        showToast('⏰ Dados Smart TV expiraram! Gere novamente.', true);
+    }
+
+    loadSmartTVHistory();
+}
+
+function mostrarModalSmartTvExpirado(meses, expDate) {
+    document.getElementById('smarttv-exp-data').textContent = new Date(expDate).toLocaleString('pt-BR');
+    document.getElementById('smarttv-exp-meses').textContent = `${meses} mês(es)`;
+    document.getElementById('modal-smarttv-exp').style.display = 'flex';
+}
+
+function fecharModalSmartTvExpirado() {
+    document.getElementById('modal-smarttv-exp').style.display = 'none';
+}
+
+function irGerarSmartTvNovamente() {
+    fecharModalSmartTvExpirado();
+    navigateTo('smarttv-page');
+    atualizarCustoSmartTV();
+}
+
+async function verificarSmartTvExpiracao(mostrarAlerta = true) {
+    // 1) Verifica resultado ativo em tela
+    if (smartTvLastResult && isSmartTvExpired(smartTvLastResult.expDate)) {
+        const item = {
+            meses: smartTvLastResult.meses,
+            data_expiracao: smartTvLastResult.expDate
+        };
+        if (mostrarAlerta) onSmartTvExpirou(item);
+        else limparResultadoSmartTV();
+    }
+
+    // 2) Verifica histórico mais recente expirado (para avisar mesmo se recarregou a página)
+    if (!mostrarAlerta) return;
+
+    try {
+        const lista = window._smartTvHistoryCache || [];
+        if (lista.length) {
+            const recente = lista[0];
+            if (recente && isSmartTvExpired(recente.data_expiracao)) {
+                const expTime = new Date(recente.data_expiracao).getTime();
+                const notifKey = `b13l_smarttv_exp_notified_${recente.meses}_${expTime}`;
+                if (!localStorage.getItem(notifKey)) {
+                    localStorage.setItem(notifKey, '1');
+                    mostrarModalSmartTvExpirado(recente.meses, recente.data_expiracao);
+                    showToast('⏰ Dados Smart TV expiraram! Gere novamente.', true);
+                }
+            }
+        }
+    } catch (e) {}
+}
+
 async function loadSmartTVHistory() {
     const tbody = document.getElementById('smarttv-history-tbody');
     if (!tbody || !revendedorData) return;
@@ -2410,6 +2552,8 @@ async function loadSmartTVHistory() {
         } catch (e) {}
     }
 
+    window._smartTvHistoryCache = lista;
+
     if (!lista.length) {
         tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;">Nenhum dado gerado ainda</td></tr>`;
         return;
@@ -2417,33 +2561,64 @@ async function loadSmartTVHistory() {
 
     tbody.innerHTML = lista.map((item, idx) => {
         const dt = new Date(item.criado_em || Date.now()).toLocaleDateString('pt-BR');
-        const exp = new Date(item.data_expiracao).toLocaleDateString('pt-BR');
+        const expDate = new Date(item.data_expiracao);
+        const expStr = expDate.toLocaleDateString('pt-BR');
+        const expirado = isSmartTvExpired(item.data_expiracao);
         const liveName = item.servidor_canais?.name || item.live?.name || '-';
         const vodName = item.servidor_vod?.name || item.vod?.name || '-';
+
         return `
             <tr>
                 <td>${dt}</td>
                 <td>${item.meses} mês(es)</td>
-                <td>${exp}</td>
+                <td>
+                    ${expirado
+                        ? `<span class="status-badge status-expirado">❌ EXPIROU ${expStr}</span>`
+                        : `<span class="status-badge status-ativo">✅ Válido até ${expStr}</span>`}
+                </td>
                 <td>${liveName}</td>
                 <td>${vodName}</td>
                 <td>
-                    <button type="button" class="action-btn-small success" onclick="reabrirSmartTvHistory(${idx})">Ver / Copiar</button>
+                    ${expirado
+                        ? `<button type="button" class="action-btn-small danger" disabled>❌ Expirado</button>
+                           <button type="button" class="action-btn-small success" onclick="renovarSmartTvHistory(${item.meses})">🔄 Renovar</button>`
+                        : `<button type="button" class="action-btn-small success" onclick="reabrirSmartTvHistory(${idx})">Ver / Copiar</button>`}
                 </td>
             </tr>
         `;
     }).join('');
 
-    window._smartTvHistoryCache = lista;
+    // Se o item mais recente expirou e ainda não notificou, avisa
+    const recente = lista[0];
+    if (recente && isSmartTvExpired(recente.data_expiracao)) {
+        const expTime = new Date(recente.data_expiracao).getTime();
+        const notifKey = `b13l_smarttv_exp_notified_${recente.meses}_${expTime}`;
+        if (!localStorage.getItem(notifKey)) {
+            localStorage.setItem(notifKey, '1');
+            mostrarModalSmartTvExpirado(recente.meses, recente.data_expiracao);
+        }
+    }
 }
 
 function reabrirSmartTvHistory(idx) {
     const lista = window._smartTvHistoryCache || [];
     const item = lista[idx];
     if (!item) return;
+    if (isSmartTvExpired(item.data_expiracao)) {
+        onSmartTvExpirou(item);
+        return;
+    }
     const live = item.servidor_canais || item.live || null;
     const vod = item.servidor_vod || item.vod || null;
     mostrarResultadoSmartTV(live, vod, item.meses, item.data_expiracao);
+}
+
+function renovarSmartTvHistory(meses) {
+    const sel = document.getElementById('smarttv-meses');
+    if (sel) sel.value = String(meses);
+    navigateTo('smarttv-page');
+    atualizarCustoSmartTV();
+    showToast('Selecione o período e clique em Buscar Servidores e Gerar Dados.');
 }
 
 // ==================== ALTERAR PLANO & +3 DIAS CONFIANÇA ====================
@@ -3292,6 +3467,7 @@ function navigateTo(pageId) {
     if (pageId === 'smarttv-page') {
         atualizarCustoSmartTV();
         loadSmartTVHistory();
+        verificarSmartTvExpiracao(true);
     }
 }
 
