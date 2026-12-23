@@ -32,6 +32,7 @@
             text-shadow: 0 0 20px #ffd700;
         }
         .header p { color: #00ff00; }
+        .header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 
         .nav-tabs {
             display: flex;
@@ -166,6 +167,7 @@
         .btn-reject:hover { background: #cc0000; box-shadow: 0 0 20px rgba(255, 0, 0, 0.6); }
         .btn-gold { background: #ffd700; border-color: #ffd700; color: #000; }
         .btn-gold:hover { background: #ffed4e; box-shadow: 0 0 15px rgba(255,215,0,0.6); }
+        .btn-cyan { background: #00ffff; border-color: #00ffff; color: #000; }
         .btn-small { padding: 8px 14px; font-size: 12px; min-width: auto; flex: none; }
 
         .badge {
@@ -180,6 +182,7 @@
         .badge-especial { background: rgba(0, 255, 255, 0.15); color: #00ffff; border-color: #00ffff; }
         .badge-comum { background: rgba(0, 255, 0, 0.15); color: #00ff00; border-color: #00ff00; }
         .badge-conexao { background: rgba(255, 100, 0, 0.2); color: #ff8800; border-color: #ff8800; }
+        .badge-vida { background: rgba(180, 0, 255, 0.2); color: #d580ff; border-color: #d580ff; }
 
         input, select, textarea {
             width: 100%;
@@ -281,9 +284,12 @@
 <div class="header">
     <div>
         <h1>🔐 B13L TV - Painel Administrativo</h1>
-        <p>Controle total: Pedidos, Clientes, Pacotes, Conexões e PIX</p>
+        <p>Controle total: Pedidos, Clientes, Pacotes, Conexões, Vitalício e PIX</p>
     </div>
-    <button type="button" class="btn btn-gold btn-small" onclick="loadAll()">🔄 Atualizar Tudo</button>
+    <div class="header-actions">
+        <button type="button" class="btn btn-gold btn-small" onclick="loadAll()">🔄 Atualizar Tudo</button>
+        <button type="button" class="btn btn-cyan btn-small" onclick="limparCacheEAtualizar()">🧹 Limpar Cache e Atualizar</button>
+    </div>
 </div>
 
 <div class="nav-tabs">
@@ -324,7 +330,7 @@
     <div class="panel-box">
         <h2>Gerenciar Clientes / Revendedores</h2>
         <p style="color:#00ff00; margin-bottom:15px; font-size:14px;">
-            Defina se o cliente é <strong>Comum</strong> (compra créditos) ou <strong>Especial</strong> (gera até 100 PINs/dia grátis, sem aba de comprar créditos; paga PIX apenas para adicionar/manter conexões extras nos PINs).
+            Defina se o cliente é <strong>Comum</strong> (compra créditos; Vitalício ilimitado desde que pague créditos) ou <strong>Especial</strong> (gera até o limite diário grátis; Vitalício limitado a 5 por dia; paga PIX apenas para conexões extras).
         </p>
         <div style="overflow-x:auto;">
             <table id="clientes-admin-table">
@@ -397,7 +403,7 @@
 <!-- ABA 4: PLANOS & CONEXÕES -->
 <div id="tab-planos" class="tab-section">
     <div class="panel-box">
-        <h2>Custos de Conexão (Adicionar / Manter Conexões no PIN)</h2>
+        <h2>Custos de Conexão & Limites Diários (Cliente Especial)</h2>
         <div class="form-grid">
             <div class="form-group">
                 <label>Custo por Conexão em Créditos (Cliente Comum)</label>
@@ -408,8 +414,12 @@
                 <input type="number" id="cfg-custo-conexao-reais" step="0.01" min="0" value="9.00">
             </div>
             <div class="form-group">
-                <label>Limite de PINs/dia (Cliente Especial)</label>
+                <label>Limite Total de PINs/dia (Cliente Especial)</label>
                 <input type="number" id="cfg-limite-especial" min="1" value="100">
+            </div>
+            <div class="form-group">
+                <label>Limite de PINs Vitalícios/dia (Cliente Especial)</label>
+                <input type="number" id="cfg-limite-vitalicio" min="1" value="5">
             </div>
         </div>
         <button type="button" class="btn btn-approve" onclick="salvarConfiguracoes()">💾 Salvar Custos e Limites</button>
@@ -417,14 +427,17 @@
 
     <div class="panel-box">
         <h2>Adicionar Plano de Duração de PIN</h2>
+        <p style="color:#00ff00; font-size:13px; margin-bottom:12px;">
+            Para <strong>Vitalício</strong>, digite <strong>300000</strong> meses (ou qualquer valor &ge; 1000). No Firestore será gravado até 31/12/2039 e exibido como "Vitalício / Sem expiração".
+        </p>
         <div class="form-grid">
             <div class="form-group">
-                <label>Duração (meses)</label>
-                <input type="number" id="plano-meses" min="1" placeholder="Ex: 4">
+                <label>Duração (meses ou 300000 p/ Vitalício)</label>
+                <input type="number" id="plano-meses" min="1" placeholder="Ex: 4 ou 300000">
             </div>
             <div class="form-group">
                 <label>Custo em Créditos (Cliente Comum)</label>
-                <input type="number" id="plano-creditos" min="0" placeholder="Ex: 4">
+                <input type="number" id="plano-creditos" min="0" placeholder="Ex: 4 ou 500">
             </div>
         </div>
         <button type="button" class="btn btn-approve" onclick="addPlanoPin()">➕ Adicionar Plano</button>
@@ -438,6 +451,7 @@
                     <tr>
                         <th>ID</th>
                         <th>Meses</th>
+                        <th>Exibição</th>
                         <th>Custo (Créditos)</th>
                         <th>Ativo</th>
                         <th>Ações</th>
@@ -491,12 +505,61 @@ const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 let configGlobal = {};
+let realtimeChannel = null;
+let reloadDebounce = null;
+
+function isLifetimePlan(meses) {
+    return Number(meses) >= 1000;
+}
+function formatPlanName(meses) {
+    if (isLifetimePlan(meses)) return 'Vitalício';
+    return `${meses} mês(es)`;
+}
 
 function showToast(msg) {
     const t = document.getElementById('toast');
     t.textContent = msg;
     t.style.display = 'block';
     setTimeout(() => { t.style.display = 'none'; }, 3000);
+}
+
+async function limparCacheEAtualizar() {
+    try {
+        if ('serviceWorker' in navigator) {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            for (const r of regs) {
+                try { r.active?.postMessage({ type: 'SKIP_WAITING' }); } catch(e) {}
+                await r.unregister();
+            }
+        }
+        if ('caches' in window) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map(k => caches.delete(k)));
+        }
+    } catch(e) {}
+    const url = new URL(window.location.href);
+    url.searchParams.set('v', Date.now());
+    window.location.href = url.toString();
+}
+
+function scheduleReload(delay = 350) {
+    clearTimeout(reloadDebounce);
+    reloadDebounce = setTimeout(() => { loadAll(true); }, delay);
+}
+
+function setupRealtime() {
+    if (realtimeChannel) {
+        try { supabaseClient.removeChannel(realtimeChannel); } catch(e) {}
+    }
+    realtimeChannel = supabaseClient
+        .channel('b13l-admin-realtime')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'pedidos' }, () => scheduleReload(300))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'revendedores' }, () => scheduleReload(300))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'pins_gerados' }, () => scheduleReload(400))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'configuracoes' }, () => scheduleReload(200))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'pacotes_creditos' }, () => scheduleReload(300))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'planos_pin' }, () => scheduleReload(300))
+        .subscribe();
 }
 
 document.querySelectorAll('.nav-tab').forEach(tab => {
@@ -515,12 +578,13 @@ document.querySelectorAll('.nav-tab').forEach(tab => {
     });
 });
 
-async function loadAll() {
+async function loadAll(silent = false) {
     await loadConfig();
     await loadPedidos();
     await loadClientesAdmin();
     await loadPacotes();
     await loadPlanos();
+    if (!silent) showToast('🔄 Dados atualizados!');
 }
 
 // ==================== CONFIGURAÇÕES ====================
@@ -535,6 +599,7 @@ async function loadConfig() {
         document.getElementById('cfg-custo-conexao-creditos').value = data.custo_conexao_creditos ?? 1;
         document.getElementById('cfg-custo-conexao-reais').value = data.custo_conexao_reais ?? 9;
         document.getElementById('cfg-limite-especial').value = data.limite_pins_dia_especial ?? 100;
+        document.getElementById('cfg-limite-vitalicio').value = data.limite_vitalicio_dia_especial ?? 5;
     }
 }
 
@@ -548,10 +613,22 @@ async function salvarConfiguracoes() {
         custo_conexao_creditos: parseInt(document.getElementById('cfg-custo-conexao-creditos').value) || 1,
         custo_conexao_reais: parseFloat(document.getElementById('cfg-custo-conexao-reais').value) || 9,
         limite_pins_dia_especial: parseInt(document.getElementById('cfg-limite-especial').value) || 100,
+        limite_vitalicio_dia_especial: parseInt(document.getElementById('cfg-limite-vitalicio').value) || 5,
         atualizado_em: new Date().toISOString()
     };
     const { error } = await supabaseClient.from('configuracoes').upsert(payload);
-    if (error) return alert('Erro ao salvar: ' + error.message);
+    if (error) {
+        // Se a coluna limite_vitalicio ainda não existir, tenta sem ela e avisa
+        if (String(error.message).includes('limite_vitalicio_dia_especial')) {
+            delete payload.limite_vitalicio_dia_especial;
+            const retry = await supabaseClient.from('configuracoes').upsert(payload);
+            if (retry.error) return alert('Erro ao salvar: ' + retry.error.message);
+            showToast('⚠️ Salvo (rode o SQL para adicionar limite_vitalicio_dia_especial).');
+            await loadConfig();
+            return;
+        }
+        return alert('Erro ao salvar: ' + error.message);
+    }
     showToast('✅ Configurações salvas!');
     await loadConfig();
 }
@@ -610,8 +687,8 @@ async function loadPedidos() {
                     <div class="info-item"><div class="info-label">CPF</div><div class="info-value">${pedido.cpf_pagador || '-'}</div></div>
                     <div class="info-item"><div class="info-label">Créditos</div><div class="info-value">${pedido.creditos || 0}</div></div>
                     <div class="info-item"><div class="info-label">Valor</div><div class="info-value">R$ ${parseFloat(pedido.valor || 0).toFixed(2)}</div></div>
-                    ${isConexao ? `<div class="info-item"><div class="info-label">PIN Alvo</div><div class="info-value">${pedido.pin_alvo}</div></div>
-                    <div class="info-item"><div class="info-label">Qtd. Conexões</div><div class="info-value">+${pedido.conexoes_qtd}</div></div>` : ''}
+                    ${isConexao ? `<div class="info-item"><div class="info-label">PIN Alvo</div><div class="info-value">${pedido.pin_alvo || '-'}</div></div>
+                    <div class="info-item"><div class="info-label">Qtd. Conexões</div><div class="info-value">+${pedido.conexoes_qtd || 0}</div></div>` : ''}
                     <div class="info-item"><div class="info-label">Email</div><div class="info-value">${pedido.revendedores?.email || '-'}</div></div>
                     <div class="info-item"><div class="info-label">WhatsApp</div><div class="info-value">${pedido.revendedores?.whatsapp || '-'}</div></div>
                 </div>
@@ -619,7 +696,7 @@ async function loadPedidos() {
                     <div style="color:#ffd700;">Carregando comprovante...</div>
                 </div>
                 <div class="form-group" style="margin-top:10px;">
-                    <label>Observações (opcional)</label>
+                    <label>Observações / Motivo (será exibido ao cliente se rejeitar)</label>
                     <textarea id="obs-${pedido.id}" placeholder="Motivo ou observação..."></textarea>
                 </div>
                 <div class="actions">
@@ -680,7 +757,8 @@ async function aprovarPedido(pedidoId) {
 }
 
 async function rejeitarPedido(pedidoId, revendedorId, creditos, tipo, pinAlvo, conexoesQtd) {
-    const motivo = prompt('Motivo da rejeição:');
+    const obsInput = document.getElementById(`obs-${pedidoId}`)?.value?.trim();
+    const motivo = obsInput || prompt('Motivo da rejeição (será mostrado ao cliente junto com PIN e usuário):');
     if (!motivo || !motivo.trim()) return alert('Informe um motivo!');
     if (!confirm('Confirmar rejeição e estorno?')) return;
 
@@ -722,7 +800,7 @@ async function rejeitarPedido(pedidoId, revendedorId, creditos, tipo, pinAlvo, c
 
             if (pinData && pinData.length) {
                 const pin = pinData[0];
-                const novasConexoes = Math.max(1, (pin.conexoes || 1) - conexoesQtd);
+                const novasConexoes = Math.max(1, parseInt(pin.conexoes || 1) - conexoesQtd);
                 await supabaseClient.from('pins_gerados').update({ conexoes: novasConexoes }).eq('id', pin.id);
 
                 const nowIso = new Date().toISOString();
@@ -878,21 +956,29 @@ async function loadPlanos() {
     const tbody = document.getElementById('planos-tbody');
     const { data } = await supabaseClient.from('planos_pin').select('*').order('meses', { ascending: true });
     if (!data || !data.length) {
-        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;">Nenhum plano cadastrado</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;">Nenhum plano cadastrado</td></tr>`;
         return;
     }
-    tbody.innerHTML = data.map(p => `
-        <tr>
-            <td>#${p.id}</td>
-            <td><strong style="color:#ffd700;">${p.meses} mês(es)</strong></td>
-            <td>${p.creditos_custo} crédito(s)</td>
-            <td>${p.ativo ? '✅ Ativo' : '❌ Inativo'}</td>
-            <td>
-                <button type="button" class="btn btn-gold btn-small" onclick="togglePlanoAtivo('${p.id}', ${p.ativo})">${p.ativo ? 'Desativar' : 'Ativar'}</button>
-                <button type="button" class="btn btn-reject btn-small" onclick="excluirPlano('${p.id}')">Excluir</button>
-            </td>
-        </tr>
-    `).join('');
+    tbody.innerHTML = data.map(p => {
+        const vida = isLifetimePlan(p.meses);
+        return `
+            <tr>
+                <td>#${p.id}</td>
+                <td><strong style="color:#ffd700;">${p.meses}</strong></td>
+                <td>
+                    ${vida
+                        ? `<span class="badge badge-vida">♾️ Vitalício (Sem expiração • até 31/12/2039 no app)</span>`
+                        : `${p.meses} mês(es)`}
+                </td>
+                <td>${p.creditos_custo} crédito(s)</td>
+                <td>${p.ativo ? '✅ Ativo' : '❌ Inativo'}</td>
+                <td>
+                    <button type="button" class="btn btn-gold btn-small" onclick="togglePlanoAtivo('${p.id}', ${p.ativo})">${p.ativo ? 'Desativar' : 'Ativar'}</button>
+                    <button type="button" class="btn btn-reject btn-small" onclick="excluirPlano('${p.id}')">Excluir</button>
+                </td>
+            </tr>
+        `;
+    }).join('');
 }
 
 async function addPlanoPin() {
@@ -918,8 +1004,14 @@ async function excluirPlano(id) {
 }
 
 // Init
-loadAll();
+setupRealtime();
+loadAll(true);
 setInterval(loadPedidos, 15000);
+
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) scheduleReload(200);
+});
+window.addEventListener('focus', () => scheduleReload(250));
 </script>
 </body>
 </html>
