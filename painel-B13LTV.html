@@ -1124,14 +1124,12 @@ async function confirmarConexao() {
     if (qtd < 1) return alert('Quantidade inválida');
 
     if (isEspecial()) {
-        // Abre modal de pagamento PIX para conexão
         const totalReais = parseFloat(configGlobal.custo_conexao_reais) * qtd;
         fecharModalConexao();
-        abrirModalPagamentoConexao(conexaoPinTarget, qtd, totalReais);
+        await abrirModalPagamentoConexao(conexaoPinTarget, qtd, totalReais);
         return;
     }
 
-    // Cliente comum: debita créditos e adiciona conexão
     const custoCred = (parseInt(configGlobal.custo_conexao_creditos) || 1) * qtd;
     if ((revendedorData.creditos || 0) < custoCred) {
         return alert(`Créditos insuficientes! Precisa de ${custoCred} e tem ${revendedorData.creditos || 0}.`);
@@ -1143,18 +1141,30 @@ async function confirmarConexao() {
             .eq('revendedor_id', revendedorData.id)
             .eq('pin', conexaoPinTarget).limit(1);
         if (!pinData || !pinData.length) return alert('PIN não encontrado');
+
         const pin = pinData[0];
         const novasConexoes = (pin.conexoes || 1) + qtd;
 
+        // 1) Atualiza Supabase
         await supabaseClient.from('pins_gerados').update({ conexoes: novasConexoes }).eq('id', pin.id);
         await supabaseClient.from('revendedores').update({ creditos: revendedorData.creditos - custoCred }).eq('id', revendedorData.id);
 
-        // Sync Firebase
-        await fetch(`https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${conexaoPinTarget}?updateMask.fieldPaths=connections&key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ fields: { connections: { integerValue: String(novasConexoes) } } })
-        }).catch(()=>{});
+        // 2) Atualiza Firebase: o app lê maxDevices (double) e updatedAt
+        const nowIso = new Date().toISOString();
+        const fbRes = await fetch(
+            `https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${conexaoPinTarget}?updateMask.fieldPaths=maxDevices&updateMask.fieldPaths=updatedAt&key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`,
+            {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    fields: {
+                        maxDevices: { doubleValue: Number(novasConexoes) },
+                        updatedAt: { timestampValue: nowIso }
+                    }
+                })
+            }
+        );
+        if (!fbRes.ok) console.error('Erro ao atualizar Firebase:', await fbRes.text());
 
         fecharModalConexao();
         alert(`✅ +${qtd} conexão(ões) adicionada(s) ao PIN ${conexaoPinTarget}!\nTotal agora: ${novasConexoes}`);
@@ -1167,49 +1177,17 @@ async function confirmarConexao() {
     }
 }
 
-function abrirModalPagamentoConexao(pinCode, qtd, totalReais) {
+async function abrirModalPagamentoConexao(pinCode, qtd, totalReais) {
+    await loadConfig();
     paymentMode = 'conexao';
     selectedCredits = 0;
     selectedPrice = totalReais;
+    conexaoQtdTemp = qtd;
     document.getElementById('payment-modal-title').textContent = 'Pagar Conexão Extra via PIX';
     document.getElementById('modal-price').textContent = totalReais.toFixed(2).replace('.', ',');
     document.getElementById('modal-descricao').textContent = `PIN ${pinCode} • +${qtd} conexão(ões)`;
+    renderPixInfoModal();
     document.getElementById('payment-modal').classList.add('active');
-}
-
-// ==================== PAGAMENTO ====================
-function selectPackage(credits, price) {
-    paymentMode = 'creditos';
-    selectedCredits = credits;
-    selectedPrice = price;
-    document.getElementById('payment-modal-title').textContent = 'Finalizar Compra de Créditos';
-    document.getElementById('modal-price').textContent = price.toFixed(2).replace('.', ',');
-    document.getElementById('modal-descricao').textContent = `Créditos: ${credits}`;
-    document.getElementById('payment-modal').classList.add('active');
-}
-
-function closeModal() {
-    document.getElementById('payment-modal').classList.remove('active');
-    document.getElementById('payment-success').style.display = 'none';
-    document.getElementById('buyer-name').value = '';
-    document.getElementById('buyer-cpf').value = '';
-    document.getElementById('file-input').value = '';
-    document.getElementById('file-label').textContent = '📄 Clique para selecionar o comprovante';
-    const btn = document.getElementById('payment-btn');
-    btn.disabled = false;
-    btn.textContent = 'Enviar Comprovante';
-}
-
-function copyPixKey() {
-    navigator.clipboard.writeText(configGlobal.pix_chave || '');
-    alert('Chave PIX copiada!');
-}
-
-function updateFileName() {
-    const input = document.getElementById('file-input');
-    if (input.files.length > 0) {
-        document.getElementById('file-label').textContent = '✅ ' + input.files[0].name;
-    }
 }
 
 async function handlePayment(e) {
@@ -1228,6 +1206,7 @@ async function handlePayment(e) {
         if (upErr) throw upErr;
 
         if (paymentMode === 'creditos') {
+            // Compra normal de créditos
             const novosCreditos = (revendedorData.creditos || 0) + selectedCredits;
             await supabaseClient.from('revendedores').update({ creditos: novosCreditos }).eq('id', revendedorData.id);
 
@@ -1243,21 +1222,34 @@ async function handlePayment(e) {
             }]);
             if (pedErr) throw pedErr;
         } else {
-            // Conexão especial: aplica conexão imediatamente + registra pedido para admin aprovar/rejeitar
+            // Cliente Especial pagando conexão extra via PIX
             const qtd = conexaoQtdTemp || 1;
             const { data: pinData } = await supabaseClient
                 .from('pins_gerados').select('*')
                 .eq('revendedor_id', revendedorData.id)
                 .eq('pin', conexaoPinTarget).limit(1);
+
             if (pinData && pinData.length) {
                 const pin = pinData[0];
                 const novasConexoes = (pin.conexoes || 1) + qtd;
+
                 await supabaseClient.from('pins_gerados').update({ conexoes: novasConexoes }).eq('id', pin.id);
-                await fetch(`https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${conexaoPinTarget}?updateMask.fieldPaths=connections&key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`, {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ fields: { connections: { integerValue: String(novasConexoes) } } })
-                }).catch(()=>{});
+
+                const nowIso = new Date().toISOString();
+                const fbRes = await fetch(
+                    `https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${conexaoPinTarget}?updateMask.fieldPaths=maxDevices&updateMask.fieldPaths=updatedAt&key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`,
+                    {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            fields: {
+                                maxDevices: { doubleValue: Number(novasConexoes) },
+                                updatedAt: { timestampValue: nowIso }
+                            }
+                        })
+                    }
+                );
+                if (!fbRes.ok) console.error('Erro Firebase conexão:', await fbRes.text());
             }
 
             const { error: pedErr } = await supabaseClient.from('pedidos').insert([{
@@ -1303,9 +1295,8 @@ async function generatePin(e) {
 
     try {
         if (isEspecial()) {
-            // Verifica limite diário
             const limite = configGlobal.limite_pins_dia_especial || 100;
-            const inicioDia = new Date(); inicioDia.setHours(0,0,0,0);
+            const inicioDia = new Date(); inicioDia.setHours(0, 0, 0, 0);
             const { count: pinsHoje } = await supabaseClient
                 .from('pins_gerados').select('*', { count: 'exact' })
                 .eq('revendedor_id', revendedorData.id)
@@ -1322,23 +1313,30 @@ async function generatePin(e) {
         const pin = Math.floor(100000 + Math.random() * 900000).toString();
         const expiryDate = new Date();
         expiryDate.setMonth(expiryDate.getMonth() + duration);
+        const nowIso = new Date().toISOString();
 
-        // Firebase
+        // 1) Criar no Firebase com a estrutura exata do app (maxDevices, deviceIds, isUnlimited, updatedAt)
         const firestoreUrl = `https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins?documentId=${pin}&key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`;
         const fbRes = await fetch(firestoreUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 fields: {
+                    deviceIds: { arrayValue: { values: [] } },
                     expirationDate: { timestampValue: expiryDate.toISOString() },
                     isActive: { booleanValue: true },
-                    connections: { integerValue: "1" }
+                    isUnlimited: { booleanValue: false },
+                    maxDevices: { doubleValue: 1 },
+                    updatedAt: { timestampValue: nowIso }
                 }
             })
         });
-        if (!fbRes.ok) throw new Error('Erro ao registrar PIN no Firebase');
+        if (!fbRes.ok) {
+            const errTxt = await fbRes.text();
+            throw new Error('Erro ao registrar PIN no Firebase: ' + errTxt);
+        }
 
-        // Supabase
+        // 2) Salvar no Supabase (guarda também a coluna conexoes para exibir no painel)
         const { error: insErr } = await supabaseClient.from('pins_gerados').insert([{
             revendedor_id: revendedorData.id,
             pin,
@@ -1351,6 +1349,7 @@ async function generatePin(e) {
         }]);
         if (insErr) throw insErr;
 
+        // 3) Cliente Comum paga créditos; Especial não paga créditos
         if (!isEspecial()) {
             await supabaseClient.from('revendedores')
                 .update({ creditos: revendedorData.creditos - custoCreditos })
@@ -1369,6 +1368,7 @@ async function generatePin(e) {
         alert('✅ PIN gerado com sucesso!');
     } catch (err) {
         alert('❌ ' + err.message);
+        console.error(err);
     }
     btn.disabled = false;
     btn.textContent = 'Gerar PIN';
@@ -1376,14 +1376,32 @@ async function generatePin(e) {
 
 async function togglePinStatus(pinId, pinCode, novoStatus) {
     try {
+        // 1) Supabase
         await supabaseClient.from('pins_gerados').update({ status: novoStatus }).eq('id', pinId);
-        await fetch(`https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${pinCode}?updateMask.fieldPaths=isActive&key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ fields: { isActive: { booleanValue: novoStatus === 'ativo' } } })
-        }).catch(()=>{});
-        await loadStats(); await loadPins(); await loadClientes();
-    } catch (err) { alert('Erro: ' + err.message); }
+
+        // 2) Firebase: atualiza isActive e updatedAt
+        const nowIso = new Date().toISOString();
+        const fbRes = await fetch(
+            `https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${pinCode}?updateMask.fieldPaths=isActive&updateMask.fieldPaths=updatedAt&key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`,
+            {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    fields: {
+                        isActive: { booleanValue: novoStatus === 'ativo' },
+                        updatedAt: { timestampValue: nowIso }
+                    }
+                })
+            }
+        );
+        if (!fbRes.ok) console.error('Erro Firebase status:', await fbRes.text());
+
+        await loadStats();
+        await loadPins();
+        await loadClientes();
+    } catch (err) {
+        alert('Erro: ' + err.message);
+    }
 }
 
 async function renovarPin(pinId, pinCode) {
@@ -1404,23 +1422,32 @@ async function renovarPin(pinId, pinCode) {
         base.setMonth(base.getMonth() + duration);
         const novaExp = base.toISOString();
 
+        // 1) Supabase
         await supabaseClient.from('pins_gerados').update({
             data_expiracao: novaExp,
             duracao_meses: (pin.duracao_meses || 0) + duration,
             status: 'ativo'
         }).eq('id', pinId);
 
-        await fetch(`https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${pinCode}?updateMask.fieldPaths=expirationDate&updateMask.fieldPaths=isActive&key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                fields: {
-                    expirationDate: { timestampValue: novaExp },
-                    isActive: { booleanValue: true }
-                }
-            })
-        }).catch(()=>{});
+        // 2) Firebase: expirationDate + isActive + updatedAt
+        const nowIso = new Date().toISOString();
+        const fbRes = await fetch(
+            `https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${pinCode}?updateMask.fieldPaths=expirationDate&updateMask.fieldPaths=isActive&updateMask.fieldPaths=updatedAt&key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`,
+            {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    fields: {
+                        expirationDate: { timestampValue: novaExp },
+                        isActive: { booleanValue: true },
+                        updatedAt: { timestampValue: nowIso }
+                    }
+                })
+            }
+        );
+        if (!fbRes.ok) console.error('Erro Firebase renovação:', await fbRes.text());
 
+        // 3) Cliente Comum desconta créditos; Especial não
         if (!isEspecial()) {
             await supabaseClient.from('revendedores')
                 .update({ creditos: revendedorData.creditos - duration })
@@ -1428,8 +1455,13 @@ async function renovarPin(pinId, pinCode) {
         }
 
         alert(`✅ PIN ${pinCode} renovado até ${base.toLocaleDateString('pt-BR')}`);
-        await loadRevendedorData(); await loadStats(); await loadPins(); await loadClientes();
-    } catch (err) { alert('Erro: ' + err.message); }
+        await loadRevendedorData();
+        await loadStats();
+        await loadPins();
+        await loadClientes();
+    } catch (err) {
+        alert('Erro: ' + err.message);
+    }
 }
 
 async function excluirPin(pinId, pinCode) {
