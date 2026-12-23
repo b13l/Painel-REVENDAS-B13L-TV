@@ -1,4 +1,4 @@
-const CACHE_NAME = 'b13ltv-painel-v5';
+const CACHE_NAME = 'b13ltv-painel-v6';
 const urlsToCache = [
   './painel-B13LTV.html',
   './admin-B13LTV.html',
@@ -8,7 +8,7 @@ const urlsToCache = [
 ];
 
 self.addEventListener('install', (event) => {
-  console.log('SW instalando v5...');
+  console.log('SW instalando v6...');
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(urlsToCache)).catch(() => {})
   );
@@ -16,12 +16,13 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  console.log('SW ativado v5');
+  console.log('SW ativado v6');
   event.waitUntil(
     caches.keys().then((cacheNames) =>
       Promise.all(
         cacheNames.map((cacheName) => {
           if (cacheName !== CACHE_NAME) {
+            console.log('Removendo cache antigo:', cacheName);
             return caches.delete(cacheName);
           }
         })
@@ -29,6 +30,12 @@ self.addEventListener('activate', (event) => {
     )
   );
   return self.clients.claim();
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('fetch', (event) => {
