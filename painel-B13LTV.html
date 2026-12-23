@@ -818,17 +818,57 @@ function setupEventListeners() {
 }
 
 async function loadConfig() {
-    const { data } = await supabaseClient.from('configuracoes').select('*').eq('id', 1).single();
-    configGlobal = data || {
-        pix_chave: 'gabrielcardoso.trc@gmail.com',
-        pix_banco: 'Neon',
-        pix_nome: 'B13L TV',
-        whatsapp_suporte: 'https://wa.me/message/PWMMI3VQ4LGLP1',
-        custo_conexao_creditos: 1,
-        custo_conexao_reais: 9,
-        limite_pins_dia_especial: 100
-    };
+    const { data } = await supabaseClient.from('configuracoes').select('*').eq('id', 1).maybeSingle();
+    if (data) {
+        configGlobal = data;
+    } else {
+        configGlobal = {
+            pix_chave: 'gabrielcardoso.trc@gmail.com',
+            pix_banco: 'Neon',
+            pix_nome: 'B13L TV',
+            whatsapp_suporte: 'https://wa.me/message/PWMMI3VQ4LGLP1',
+            custo_conexao_creditos: 1,
+            custo_conexao_reais: 9,
+            limite_pins_dia_especial: 100
+        };
+    }
     document.getElementById('support-link').href = configGlobal.whatsapp_suporte || '#';
+    renderPixInfoModal();
+}
+
+    function renderPixInfoModal() {
+    const chaveEl = document.getElementById('modal-pix-key');
+    const bancoEl = document.getElementById('modal-pix-banco');
+    const nomeEl = document.getElementById('modal-pix-nome');
+    if (chaveEl) chaveEl.textContent = configGlobal.pix_chave || 'Não configurado';
+    if (bancoEl) bancoEl.textContent = configGlobal.pix_banco || '-';
+    if (nomeEl) nomeEl.textContent = configGlobal.pix_nome || '-';
+}
+
+    // Atualiza selectPackage para buscar PIX atualizado e preencher o modal
+async function selectPackage(credits, price) {
+    await loadConfig(); // garante PIX atualizado do Admin
+    paymentMode = 'creditos';
+    selectedCredits = credits;
+    selectedPrice = price;
+    document.getElementById('payment-modal-title').textContent = 'Finalizar Compra de Créditos';
+    document.getElementById('modal-price').textContent = price.toFixed(2).replace('.', ',');
+    document.getElementById('modal-descricao').textContent = `Créditos: ${credits}`;
+    renderPixInfoModal();
+    document.getElementById('payment-modal').classList.add('active');
+}
+
+// Atualiza abrirModalPagamentoConexao para buscar PIX atualizado e preencher o modal
+async function abrirModalPagamentoConexao(pinCode, qtd, totalReais) {
+    await loadConfig(); // garante PIX atualizado do Admin
+    paymentMode = 'conexao';
+    selectedCredits = 0;
+    selectedPrice = totalReais;
+    document.getElementById('payment-modal-title').textContent = 'Pagar Conexão Extra via PIX';
+    document.getElementById('modal-price').textContent = totalReais.toFixed(2).replace('.', ',');
+    document.getElementById('modal-descricao').textContent = `PIN ${pinCode} • +${qtd} conexão(ões)`;
+    renderPixInfoModal();
+    document.getElementById('payment-modal').classList.add('active');
 }
 
 function switchTab(tab) {
