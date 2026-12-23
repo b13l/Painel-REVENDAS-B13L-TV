@@ -2209,4 +2209,1128 @@ async function fetchPriorityOneServers() {
         const getNum = (k) => {
             if (f[k]?.integerValue !== undefined) return Number(f[k].integerValue);
             if (f[k]?.doubleValue !== undefined) return Number(f[k].doubleValue);
-            return
+            return 0;
+        };
+        return {
+            id: getStr('id') || (doc.name ? doc.name.split('/').pop() : ''),
+            name: getStr('name'),
+            baseUrl: getStr('baseUrl'),
+            username: getStr('username'),
+            password: getStr('password'),
+            type: getStr('type'),
+            priority: getNum('priority'),
+            enabled: getBool('enabled')
+        };
+    });
+
+    const priorityOneEnabled = parsed.filter(s => s.enabled && s.priority === 1);
+    const live = priorityOneEnabled.find(s => s.type === 'live') || null;
+    const vod = priorityOneEnabled.find(s => s.type === 'vod') || null;
+
+    return { live, vod };
+}
+
+async function gerarDadosSmartTV() {
+    const btn = document.getElementById('smarttv-generate-btn');
+    btn.disabled = true;
+    btn.textContent = 'Buscando servidores...';
+
+    try {
+        const meses = parseInt(document.getElementById('smarttv-meses').value) || 1;
+        const custoCreditos = getSmartTvCustoCreditos(meses);
+        const custoReais = getSmartTvCustoReais(custoCreditos);
+
+        const { live, vod } = await fetchPriorityOneServers();
+        if (!live && !vod) {
+            throw new Error('Nenhum servidor com prioridade 1 e habilitado encontrado no Firestore.');
+        }
+
+        const expDate = new Date();
+        expDate.setMonth(expDate.getMonth() + meses);
+
+        if (isEspecial()) {
+            // Cliente Especial: paga via PIX equivalente
+            await loadConfig();
+            smartTvPending = {
+                meses,
+                custoCreditos,
+                custoReais,
+                live,
+                vod,
+                expDate: expDate.toISOString()
+            };
+            paymentMode = 'smarttv';
+            paymentSubmitted = false;
+            selectedCredits = 0;
+            selectedPrice = custoReais;
+
+            document.getElementById('payment-modal-title').textContent = 'Pagar Dados Smart TV via PIX';
+            document.getElementById('modal-price').textContent = custoReais.toFixed(2).replace('.', ',');
+            document.getElementById('modal-descricao').textContent = `Smart TV • ${meses} mês(es) (${custoCreditos} créd. equiv.)`;
+            renderPixInfoModal();
+            document.getElementById('payment-modal').classList.add('active');
+        } else {
+            // Cliente Comum: debita créditos
+            if ((revendedorData.creditos || 0) < custoCreditos) {
+                throw new Error(`Créditos insuficientes! Precisa de ${custoCreditos} crédito(s) e tem ${revendedorData.creditos || 0}.`);
+            }
+
+            await supabaseClient.from('revendedores')
+                .update({ creditos: revendedorData.creditos - custoCreditos })
+                .eq('id', revendedorData.id);
+
+            await salvarSmartTvConfig(meses, expDate.toISOString(), live, vod);
+            mostrarResultadoSmartTV(live, vod, meses, expDate);
+            showToast('✅ Dados Smart TV gerados e créditos debitados!');
+            await refreshAllData();
+        }
+    } catch (err) {
+        alert('❌ ' + err.message);
+    }
+
+    btn.disabled = false;
+    btn.textContent = '🔍 Buscar Servidores e Gerar Dados';
+}
+
+async function salvarSmartTvConfig(meses, expIso, live, vod) {
+    const payload = {
+        revendedor_id: revendedorData.id,
+        meses,
+        data_expiracao: expIso,
+        servidor_canais: live,
+        servidor_vod: vod
+    };
+
+    // Tenta salvar no Supabase (tabela smarttv_configs)
+    try {
+        const { error } = await supabaseClient.from('smarttv_configs').insert([payload]);
+        if (error) console.warn('Aviso smarttv_configs:', error.message);
+    } catch (e) {}
+
+    // Fallback local sempre salvo para histórico
+    try {
+        const key = `b13l_smarttv_${revendedorData.id}`;
+        const list = JSON.parse(localStorage.getItem(key) || '[]');
+        list.unshift({
+            criado_em: new Date().toISOString(),
+            meses,
+            data_expiracao: expIso,
+            live,
+            vod
+        });
+        localStorage.setItem(key, JSON.stringify(list.slice(0, 20)));
+    } catch (e) {}
+}
+
+function renderServerBox(title, server) {
+    if (!server) return `<div class="server-box"><h3>${title}</h3><div style="color:#ff6b6b;">Servidor prioridade 1 não encontrado.</div></div>`;
+    return `
+        <div class="server-box">
+            <h3>${title} — ${server.name || 'Sem nome'}</h3>
+            <div class="server-field"><strong>URL / Portal:</strong> ${server.baseUrl || '-'}</div>
+            ${server.username ? `<div class="server-field"><strong>Usuário:</strong> ${server.username}</div>` : ''}
+            ${server.password ? `<div class="server-field"><strong>Senha:</strong> ${server.password}</div>` : ''}
+            <div class="server-field"><strong>ID Firestore:</strong> ${server.id || '-'} • <strong>Prioridade:</strong> ${server.priority}</div>
+        </div>
+    `;
+}
+
+function mostrarResultadoSmartTV(live, vod, meses, expDate) {
+    smartTvLastResult = { live, vod, meses, expDate: new Date(expDate) };
+    const container = document.getElementById('smarttv-result-container');
+    if (!container) return;
+
+    const expStr = new Date(expDate).toLocaleDateString('pt-BR');
+    container.innerHTML = `
+        <div class="card" style="border-color:var(--border-gold);">
+            <div class="header" style="margin-bottom:12px;">
+                <h2 style="margin:0;">✅ Dados Gerados — Smart TV / Apps</h2>
+                <p style="font-size:13px;margin-top:4px;">Período: <strong>${meses} mês(es)</strong> • Válido até: <strong>${expStr}</strong></p>
+            </div>
+            ${renderServerBox('📡 Canais (Live)', live)}
+            ${renderServerBox('🎬 Filmes e Séries (VOD)', vod)}
+            <button type="button" class="copy-btn" onclick="copiarDadosSmartTV()" style="width:100%;padding:12px;font-size:15px;">
+                📋 Copiar Todos os Dados para Configurar o App
+            </button>
+        </div>
+    `;
+    container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function copiarDadosSmartTV() {
+    if (!smartTvLastResult) return;
+    const { live, vod, meses, expDate } = smartTvLastResult;
+    const expStr = new Date(expDate).toLocaleDateString('pt-BR');
+
+    let txt = `=== B13L TV — Configuração Smart TV / Apps ===\n`;
+    txt += `Período: ${meses} mês(es) | Válido até: ${expStr}\n\n`;
+
+    txt += `📡 SERVIDOR CANAIS (LIVE) - Prioridade 1\n`;
+    if (live) {
+        txt += `Nome: ${live.name}\nURL/Portal: ${live.baseUrl}\n`;
+        if (live.username) txt += `Usuário: ${live.username}\n`;
+        if (live.password) txt += `Senha: ${live.password}\n`;
+    } else {
+        txt += `Não encontrado.\n`;
+    }
+    txt += `\n`;
+
+    txt += `🎬 SERVIDOR FILMES E SÉRIES (VOD) - Prioridade 1\n`;
+    if (vod) {
+        txt += `Nome: ${vod.name}\nURL/Portal: ${vod.baseUrl}\n`;
+        if (vod.username) txt += `Usuário: ${vod.username}\n`;
+        if (vod.password) txt += `Senha: ${vod.password}\n`;
+    } else {
+        txt += `Não encontrado.\n`;
+    }
+
+    navigator.clipboard.writeText(txt);
+    showToast('✅ Dados copiados para a área de transferência!');
+}
+
+async function loadSmartTVHistory() {
+    const tbody = document.getElementById('smarttv-history-tbody');
+    if (!tbody || !revendedorData) return;
+
+    let lista = [];
+    try {
+        const { data, error } = await supabaseClient
+            .from('smarttv_configs')
+            .select('*')
+            .eq('revendedor_id', revendedorData.id)
+            .order('criado_em', { ascending: false })
+            .limit(10);
+        if (!error && data && data.length) lista = data;
+    } catch (e) {}
+
+    if (!lista.length) {
+        try {
+            const key = `b13l_smarttv_${revendedorData.id}`;
+            lista = JSON.parse(localStorage.getItem(key) || '[]');
+        } catch (e) {}
+    }
+
+    if (!lista.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;">Nenhum dado gerado ainda</td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = lista.map((item, idx) => {
+        const dt = new Date(item.criado_em || Date.now()).toLocaleDateString('pt-BR');
+        const exp = new Date(item.data_expiracao).toLocaleDateString('pt-BR');
+        const liveName = item.servidor_canais?.name || item.live?.name || '-';
+        const vodName = item.servidor_vod?.name || item.vod?.name || '-';
+        return `
+            <tr>
+                <td>${dt}</td>
+                <td>${item.meses} mês(es)</td>
+                <td>${exp}</td>
+                <td>${liveName}</td>
+                <td>${vodName}</td>
+                <td>
+                    <button type="button" class="action-btn-small success" onclick="reabrirSmartTvHistory(${idx})">Ver / Copiar</button>
+                </td>
+            </tr>
+        `;
+    }).join('');
+
+    window._smartTvHistoryCache = lista;
+}
+
+function reabrirSmartTvHistory(idx) {
+    const lista = window._smartTvHistoryCache || [];
+    const item = lista[idx];
+    if (!item) return;
+    const live = item.servidor_canais || item.live || null;
+    const vod = item.servidor_vod || item.vod || null;
+    mostrarResultadoSmartTV(live, vod, item.meses, item.data_expiracao);
+}
+
+// ==================== ALTERAR PLANO & +3 DIAS CONFIANÇA ====================
+let alterarPlanoPinId = null;
+let alterarPlanoPinCode = null;
+
+function abrirModalAlterarPlano(pinId, pinCode, duracaoAtual) {
+    alterarPlanoPinId = pinId;
+    alterarPlanoPinCode = pinCode;
+    document.getElementById('plano-pin-code').textContent = pinCode;
+
+    const sel = document.getElementById('plano-select');
+    sel.innerHTML = planosGlobal.map(p => {
+        const label = formatPlanName(p.meses);
+        const custo = isEspecial() ? 'Grátis' : `${p.creditos_custo} crédito(s)`;
+        return `<option value="${p.meses}" ${Number(p.meses) === Number(duracaoAtual) ? 'selected' : ''}>
+            ${label} (${custo})
+        </option>`;
+    }).join('');
+
+    atualizarInfoModalPlano();
+    document.getElementById('modal-plano').classList.add('active');
+}
+
+function atualizarInfoModalPlano() {
+    const sel = document.getElementById('plano-select');
+    const val = sel.value;
+    const plano = planosGlobal.find(p => String(p.meses) === String(val));
+    const info = document.getElementById('plano-custo-info');
+    if (!plano) return;
+
+    if (isEspecial()) {
+        if (isLifetimePlan(plano.meses)) {
+            info.textContent = `⭐ Cliente Especial: Vitalício grátis (limite diário de vitalícios: ${dailyState.restantesVitalicio} restantes hoje).`;
+        } else {
+            info.textContent = '⭐ Cliente Especial: troca de plano gratuita.';
+        }
+    } else {
+        info.textContent = `💳 Cliente Comum: será debitado ${plano.creditos_custo} crédito(s) do seu saldo (atual: ${revendedorData?.creditos ?? 0}).`;
+    }
+}
+
+function fecharModalPlano() {
+    document.getElementById('modal-plano').classList.remove('active');
+    alterarPlanoPinId = null;
+    alterarPlanoPinCode = null;
+}
+
+async function confirmarAlterarPlano() {
+    if (!alterarPlanoPinId) return;
+    const novoMeses = Number(document.getElementById('plano-select').value);
+    const plano = planosGlobal.find(p => Number(p.meses) === novoMeses);
+    if (!plano) return alert('Plano inválido.');
+
+    const vida = isLifetimePlan(novoMeses);
+
+    try {
+        if (isEspecial()) {
+            if (vida) {
+                await calculateDailySpecialState();
+                if (dailyState.restantesVitalicio <= 0) {
+                    return alert(`Limite diário de ${dailyState.limiteVitalicio} PINs Vitalícios atingido para Cliente Especial.`);
+                }
+            }
+        } else {
+            const custo = parseInt(plano.creditos_custo || 0);
+            if ((revendedorData.creditos || 0) < custo) {
+                return alert(`Créditos insuficientes! Precisa de ${custo} crédito(s) e tem ${revendedorData.creditos || 0}.`);
+            }
+        }
+
+        const novaExp = vida ? getLifetimeExpiryIso() : (() => {
+            const d = new Date();
+            d.setMonth(d.getMonth() + novoMeses);
+            return d.toISOString();
+        })();
+
+        const { error: upErr } = await supabaseClient.from('pins_gerados').update({
+            duracao_meses: novoMeses,
+            data_expiracao: novaExp,
+            status: 'ativo'
+        }).eq('id', alterarPlanoPinId);
+        if (upErr) throw upErr;
+
+        if (!isEspecial()) {
+            const custo = parseInt(plano.creditos_custo || 0);
+            await supabaseClient.from('revendedores')
+                .update({ creditos: (revendedorData.creditos || 0) - custo })
+                .eq('id', revendedorData.id);
+        }
+
+        const { data: pinRow } = await supabaseClient
+            .from('pins_gerados').select('conexoes').eq('id', alterarPlanoPinId).maybeSingle();
+        const conexoesAtuais = parseInt(pinRow?.conexoes || 1);
+
+        const nowIso = new Date().toISOString();
+        await fetch(
+            `https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${alterarPlanoPinCode}?updateMask.fieldPaths=expirationDate&updateMask.fieldPaths=isActive&updateMask.fieldPaths=maxDevices&updateMask.fieldPaths=updatedAt&key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`,
+            {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    fields: {
+                        expirationDate: { timestampValue: novaExp },
+                        isActive: { booleanValue: true },
+                        maxDevices: { doubleValue: Number(conexoesAtuais) },
+                        updatedAt: { timestampValue: nowIso }
+                    }
+                })
+            }
+        ).catch(() => {});
+
+        fecharModalPlano();
+        showToast(`✅ Plano do PIN ${alterarPlanoPinCode} alterado para ${formatPlanName(novoMeses)}!`);
+        await refreshAllData();
+    } catch (err) {
+        alert('Erro ao alterar plano: ' + err.message);
+    }
+}
+
+async function adicionarDiasConfianca(pinId, pinCode) {
+    try {
+        const { data: pin, error: pErr } = await supabaseClient
+            .from('pins_gerados').select('*').eq('id', pinId).single();
+        if (pErr || !pin) throw new Error('PIN não encontrado.');
+        if (isLifetimePlan(pin.duracao_meses)) return alert('PIN Vitalício não precisa de dias extras.');
+
+        const hoje = new Date();
+        const expAtual = new Date(pin.data_expiracao);
+        const diasRestantes = Math.ceil((expAtual - hoje) / (1000 * 60 * 60 * 24));
+
+        if (diasRestantes > 5) {
+            return alert(`➕3 dias de confiança só pode ser usado quando faltarem 5 dias ou menos para o vencimento.\n\nEste PIN expira em ${diasRestantes} dias.`);
+        }
+        if (diasRestantes <= 0) {
+            return alert('Este PIN já está expirado. Utilize a opção Renovar.');
+        }
+
+        const { usadoMes, dataUso } = checarUsoConfiancaMes(pin);
+        if (usadoMes) {
+            return alert(`O bônus de +3 dias de confiança já foi utilizado neste mês para este PIN (${dataUso.toLocaleDateString('pt-BR')}).\n\nRegra: 1 vez por mês por PIN.`);
+        }
+
+        if (!confirm(`Adicionar +3 dias de confiança ao PIN ${pinCode}?\n\nExpira em: ${diasRestantes} dia(s)\nDisponível 1x por mês quando faltar ≤ 5 dias para vencer.`)) return;
+
+        const base = expAtual > hoje ? expAtual : hoje;
+        base.setDate(base.getDate() + 3);
+        const novaExp = base.toISOString();
+        const nowIso = new Date().toISOString();
+
+        let upPayload = {
+            data_expiracao: novaExp,
+            status: 'ativo',
+            ultimo_confianca_em: nowIso
+        };
+        let { error: upErr } = await supabaseClient.from('pins_gerados').update(upPayload).eq('id', pinId);
+        if (upErr && String(upErr.message).includes('ultimo_confianca_em')) {
+            const retry = await supabaseClient.from('pins_gerados').update({
+                data_expiracao: novaExp,
+                status: 'ativo'
+            }).eq('id', pinId);
+            upErr = retry.error;
+        }
+        if (upErr) throw upErr;
+
+        localStorage.setItem(`b13l_grace_${pin.id}`, nowIso);
+
+        const nowFire = new Date().toISOString();
+        await fetch(
+            `https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${pinCode}?updateMask.fieldPaths=expirationDate&updateMask.fieldPaths=isActive&updateMask.fieldPaths=updatedAt&key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`,
+            {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    fields: {
+                        expirationDate: { timestampValue: novaExp },
+                        isActive: { booleanValue: true },
+                        updatedAt: { timestampValue: nowFire }
+                    }
+                })
+            }
+        ).catch(() => {});
+
+        showToast(`✅ +3 dias adicionados! Nova validade: ${base.toLocaleDateString('pt-BR')}`);
+        await refreshAllData();
+    } catch (err) {
+        alert('Erro ao adicionar +3 dias: ' + err.message);
+    }
+}
+
+// ==================== CONEXÕES ====================
+function abrirModalConexao(pinCode, conexoesAtuais) {
+    conexaoPinTarget = pinCode;
+    conexaoQtdTemp = 1;
+    document.getElementById('conn-pin-code').textContent = pinCode;
+    document.getElementById('conn-qtd').value = 1;
+    atualizarCustoModalConexao();
+    document.getElementById('modal-conexao').classList.add('active');
+}
+
+function atualizarCustoModalConexao() {
+    const qtd = parseInt(document.getElementById('conn-qtd').value) || 1;
+    conexaoQtdTemp = qtd;
+    const info = document.getElementById('conn-custo-info');
+    if (isEspecial()) {
+        const total = (parseFloat(configGlobal.custo_conexao_reais) * qtd).toFixed(2).replace('.', ',');
+        info.innerHTML = `💳 Custo: <strong>R$ ${total}</strong> via PIX (Cliente Especial)`;
+        document.getElementById('conn-confirm-btn').textContent = 'Pagar via PIX e Adicionar';
+    } else {
+        const totalCred = (parseInt(configGlobal.custo_conexao_creditos) || 1) * qtd;
+        info.innerHTML = `💳 Custo: <strong>${totalCred} crédito(s)</strong> (Saldo: ${revendedorData.creditos || 0})`;
+        document.getElementById('conn-confirm-btn').textContent = 'Adicionar Conexão';
+    }
+}
+
+function fecharModalConexao() {
+    document.getElementById('modal-conexao').classList.remove('active');
+}
+
+async function confirmarConexao() {
+    if (!conexaoPinTarget) return;
+    const qtd = parseInt(document.getElementById('conn-qtd').value) || 1;
+    if (qtd < 1) return alert('Quantidade inválida');
+
+    if (isEspecial()) {
+        const totalReais = parseFloat(configGlobal.custo_conexao_reais) * qtd;
+        fecharModalConexao();
+        await abrirModalPagamentoConexao(conexaoPinTarget, qtd, totalReais);
+        return;
+    }
+
+    const custoCred = (parseInt(configGlobal.custo_conexao_creditos) || 1) * qtd;
+    if ((revendedorData.creditos || 0) < custoCred) {
+        return alert(`Créditos insuficientes! Precisa de ${custoCred} e tem ${revendedorData.creditos || 0}.`);
+    }
+
+    try {
+        const { data: pinData } = await supabaseClient
+            .from('pins_gerados').select('*')
+            .eq('revendedor_id', revendedorData.id)
+            .eq('pin', conexaoPinTarget).limit(1);
+        if (!pinData || !pinData.length) return alert('PIN não encontrado');
+
+        const pin = pinData[0];
+        const novasConexoes = parseInt(pin.conexoes || 1) + qtd;
+
+        await supabaseClient.from('pins_gerados').update({ conexoes: novasConexoes }).eq('id', pin.id);
+        await supabaseClient.from('revendedores').update({ creditos: revendedorData.creditos - custoCred }).eq('id', revendedorData.id);
+
+        const nowIso = new Date().toISOString();
+        const fbRes = await fetch(
+            `https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${conexaoPinTarget}?updateMask.fieldPaths=maxDevices&updateMask.fieldPaths=updatedAt&key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`,
+            {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    fields: {
+                        maxDevices: { doubleValue: Number(novasConexoes) },
+                        updatedAt: { timestampValue: nowIso }
+                    }
+                })
+            }
+        );
+        if (!fbRes.ok) console.error('Erro ao atualizar Firebase:', await fbRes.text());
+
+        fecharModalConexao();
+        alert(`✅ +${qtd} conexão(ões) adicionada(s) ao PIN ${conexaoPinTarget}!\nTotal agora: ${novasConexoes}`);
+        await refreshAllData();
+    } catch (err) {
+        alert('Erro ao adicionar conexão: ' + err.message);
+    }
+}
+
+async function abrirModalPagamentoConexao(pinCode, qtd, totalReais) {
+    await loadConfig();
+    paymentMode = 'conexao';
+    paymentSubmitted = false;
+    selectedCredits = 0;
+    selectedPrice = totalReais;
+    conexaoQtdTemp = qtd;
+    document.getElementById('payment-modal-title').textContent = 'Pagar Conexão Extra via PIX';
+    document.getElementById('modal-price').textContent = totalReais.toFixed(2).replace('.', ',');
+    document.getElementById('modal-descricao').textContent = `PIN ${pinCode} • +${qtd} conexão(ões)`;
+    renderPixInfoModal();
+    document.getElementById('payment-modal').classList.add('active');
+}
+
+// ==================== PAGAMENTO ====================
+async function selectPackage(credits, price) {
+    await loadConfig();
+    paymentMode = 'creditos';
+    paymentSubmitted = false;
+    selectedCredits = credits;
+    selectedPrice = price;
+    document.getElementById('payment-modal-title').textContent = 'Finalizar Compra de Créditos';
+    document.getElementById('modal-price').textContent = price.toFixed(2).replace('.', ',');
+    document.getElementById('modal-descricao').textContent = `Créditos: ${credits}`;
+    renderPixInfoModal();
+    document.getElementById('payment-modal').classList.add('active');
+}
+
+function closeModal(manual = false) {
+    const modal = document.getElementById('payment-modal');
+    const wasOpen = modal && modal.classList.contains('active');
+    if (modal) modal.classList.remove('active');
+    const success = document.getElementById('payment-success');
+    if (success) success.style.display = 'none';
+    const bn = document.getElementById('buyer-name'); if (bn) bn.value = '';
+    const bc = document.getElementById('buyer-cpf'); if (bc) bc.value = '';
+    const fi = document.getElementById('file-input'); if (fi) fi.value = '';
+    const fl = document.getElementById('file-label'); if (fl) fl.textContent = '📄 Clique para selecionar o comprovante';
+    const btn = document.getElementById('payment-btn');
+    if (btn) { btn.disabled = false; btn.textContent = 'Enviar Comprovante'; }
+
+    if (manual && wasOpen && !paymentSubmitted) {
+        if (paymentMode === 'conexao' || paymentMode === 'renovacao_conexao') {
+            showToast('⚠️ Pedido fechado! As conexões extras NÃO foram adicionadas.', true);
+        } else if (paymentMode === 'smarttv') {
+            showToast('⚠️ Pedido fechado! Os dados da Smart TV NÃO foram gerados.', true);
+        }
+    }
+    paymentSubmitted = false;
+    smartTvPending = null;
+}
+
+function copyPixKey() {
+    navigator.clipboard.writeText(configGlobal.pix_chave || '');
+    alert('Chave PIX copiada!');
+}
+
+function updateFileName() {
+    const input = document.getElementById('file-input');
+    if (input && input.files && input.files.length > 0) {
+        document.getElementById('file-label').textContent = '✅ ' + input.files[0].name;
+    }
+}
+
+async function handlePayment(e) {
+    e.preventDefault();
+    const btn = document.getElementById('payment-btn');
+    btn.disabled = true;
+    btn.textContent = 'Enviando...';
+
+    const name = document.getElementById('buyer-name').value;
+    const cpf = document.getElementById('buyer-cpf').value;
+    const file = document.getElementById('file-input').files[0];
+
+    try {
+        const fileName = `${Date.now()}_${file.name}`;
+        const { error: upErr } = await supabaseClient.storage.from('comprovantes').upload(fileName, file);
+        if (upErr) throw upErr;
+
+        if (paymentMode === 'creditos') {
+            const novosCreditos = (revendedorData.creditos || 0) + selectedCredits;
+            await supabaseClient.from('revendedores').update({ creditos: novosCreditos }).eq('id', revendedorData.id);
+
+            const { error: pedErr } = await supabaseClient.from('pedidos').insert([{
+                revendedor_id: revendedorData.id,
+                nome_pagador: name,
+                cpf_pagador: cpf,
+                creditos: selectedCredits,
+                valor: selectedPrice,
+                comprovante_url: fileName,
+                status: 'pendente',
+                tipo: 'creditos'
+            }]);
+            if (pedErr) throw pedErr;
+
+        } else if (paymentMode === 'conexao') {
+            const qtd = conexaoQtdTemp || 1;
+            const { data: pinData } = await supabaseClient
+                .from('pins_gerados').select('*')
+                .eq('revendedor_id', revendedorData.id)
+                .eq('pin', conexaoPinTarget).limit(1);
+
+            if (pinData && pinData.length) {
+                const pin = pinData[0];
+                const novasConexoes = parseInt(pin.conexoes || 1) + qtd;
+                await supabaseClient.from('pins_gerados').update({ conexoes: novasConexoes }).eq('id', pin.id);
+
+                const nowIso = new Date().toISOString();
+                const fbRes = await fetch(
+                    `https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${conexaoPinTarget}?updateMask.fieldPaths=maxDevices&updateMask.fieldPaths=updatedAt&key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`,
+                    {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            fields: {
+                                maxDevices: { doubleValue: Number(novasConexoes) },
+                                updatedAt: { timestampValue: nowIso }
+                            }
+                        })
+                    }
+                );
+                if (!fbRes.ok) console.error('Erro Firebase conexão:', await fbRes.text());
+            }
+
+            const { error: pedErr } = await supabaseClient.from('pedidos').insert([{
+                revendedor_id: revendedorData.id,
+                nome_pagador: name,
+                cpf_pagador: cpf,
+                creditos: 0,
+                valor: selectedPrice,
+                comprovante_url: fileName,
+                status: 'pendente',
+                tipo: 'conexao',
+                pin_alvo: conexaoPinTarget,
+                conexoes_qtd: qtd
+            }]);
+            if (pedErr) throw pedErr;
+
+        } else if (paymentMode === 'renovacao_conexao') {
+            const { error: pedErr } = await supabaseClient.from('pedidos').insert([{
+                revendedor_id: revendedorData.id,
+                nome_pagador: name,
+                cpf_pagador: cpf,
+                creditos: 0,
+                valor: selectedPrice,
+                comprovante_url: fileName,
+                status: 'pendente',
+                tipo: 'conexao',
+                pin_alvo: conexaoPinTarget,
+                conexoes_qtd: conexaoQtdTemp || 1
+            }]);
+            if (pedErr) throw pedErr;
+
+        } else if (paymentMode === 'smarttv') {
+            const pend = smartTvPending;
+            if (pend) {
+                await salvarSmartTvConfig(pend.meses, pend.expDate, pend.live, pend.vod);
+
+                const { error: pedErr } = await supabaseClient.from('pedidos').insert([{
+                    revendedor_id: revendedorData.id,
+                    nome_pagador: name,
+                    cpf_pagador: cpf,
+                    creditos: pend.custoCreditos,
+                    valor: selectedPrice,
+                    comprovante_url: fileName,
+                    status: 'pendente',
+                    tipo: 'smarttv',
+                    pin_alvo: `SMART_TV_${pend.meses}m`,
+                    conexoes_qtd: 0
+                }]);
+                if (pedErr) throw pedErr;
+
+                mostrarResultadoSmartTV(pend.live, pend.vod, pend.meses, pend.expDate);
+            }
+        }
+
+        paymentSubmitted = true;
+        document.getElementById('payment-success').style.display = 'block';
+        await refreshAllData();
+
+        setTimeout(() => closeModal(false), 2000);
+    } catch (err) {
+        alert('Erro: ' + err.message);
+        btn.disabled = false;
+        btn.textContent = 'Enviar Comprovante';
+    }
+}
+
+// ==================== GERAR PIN ====================
+async function generatePin(e) {
+    e.preventDefault();
+    const btn = document.getElementById('generate-btn');
+    btn.disabled = true;
+    btn.textContent = 'Gerando...';
+
+    const duration = parseInt(document.getElementById('pin-duration').value);
+    const selectedOption = document.getElementById('pin-duration').selectedOptions[0];
+    const custoCreditos = parseInt(selectedOption?.dataset?.custo || duration);
+    const clientName = document.getElementById('client-name').value;
+    const vida = isLifetimePlan(duration);
+
+    try {
+        if (isEspecial()) {
+            await calculateDailySpecialState();
+            if (dailyState.pinsHojeTotal >= dailyState.limiteTotal) {
+                throw new Error(`Limite diário de ${dailyState.limiteTotal} PINs atingido para Cliente Especial. Aguarde 00:00.`);
+            }
+            if (vida && dailyState.pinsHojeVitalicio >= dailyState.limiteVitalicio) {
+                throw new Error(`Limite diário de ${dailyState.limiteVitalicio} PINs Vitalícios atingido para Cliente Especial hoje.`);
+            }
+        } else {
+            if ((revendedorData.creditos || 0) < custoCreditos) {
+                throw new Error(`Créditos insuficientes! Precisa de ${custoCreditos} crédito(s).`);
+            }
+        }
+
+        const pin = Math.floor(100000 + Math.random() * 900000).toString();
+        let expiryDate;
+        if (vida) {
+            expiryDate = new Date(getLifetimeExpiryIso());
+        } else {
+            expiryDate = new Date();
+            expiryDate.setMonth(expiryDate.getMonth() + duration);
+        }
+        const nowIso = new Date().toISOString();
+
+        const firestoreUrl = `https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins?documentId=${pin}&key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`;
+        const fbRes = await fetch(firestoreUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                fields: {
+                    deviceIds: { arrayValue: { values: [] } },
+                    expirationDate: { timestampValue: expiryDate.toISOString() },
+                    isActive: { booleanValue: true },
+                    isUnlimited: { booleanValue: false },
+                    maxDevices: { doubleValue: 1 },
+                    updatedAt: { timestampValue: nowIso }
+                }
+            })
+        });
+        if (!fbRes.ok) {
+            const errTxt = await fbRes.text();
+            throw new Error('Erro ao registrar PIN no Firebase: ' + errTxt);
+        }
+
+        const { error: insErr } = await supabaseClient.from('pins_gerados').insert([{
+            revendedor_id: revendedorData.id,
+            pin,
+            nome_cliente: clientName || null,
+            duracao_meses: duration,
+            data_expiracao: expiryDate.toISOString(),
+            status: 'ativo',
+            conexoes: 1,
+            firebase_sync: true
+        }]);
+        if (insErr) throw insErr;
+
+        if (!isEspecial()) {
+            await supabaseClient.from('revendedores')
+                .update({ creditos: revendedorData.creditos - custoCreditos })
+                .eq('id', revendedorData.id);
+        }
+
+        document.getElementById('generated-pin').textContent = pin;
+        document.getElementById('pin-expiry').textContent = vida ? 'Vitalício (Sem expiração)' : expiryDate.toLocaleDateString('pt-BR');
+        document.getElementById('pin-result').style.display = 'block';
+
+        e.target.reset();
+        showToast(`✅ PIN gerado com sucesso! ${vida ? '(Vitalício)' : ''}`);
+        await refreshAllData();
+    } catch (err) {
+        alert('❌ ' + err.message);
+        console.error(err);
+    }
+    btn.disabled = false;
+    btn.textContent = 'Gerar PIN';
+}
+
+async function togglePinStatus(pinId, pinCode, novoStatus) {
+    try {
+        await supabaseClient.from('pins_gerados').update({ status: novoStatus }).eq('id', pinId);
+
+        const nowIso = new Date().toISOString();
+        const fbRes = await fetch(
+            `https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${pinCode}?updateMask.fieldPaths=isActive&updateMask.fieldPaths=updatedAt&key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`,
+            {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    fields: {
+                        isActive: { booleanValue: novoStatus === 'ativo' },
+                        updatedAt: { timestampValue: nowIso }
+                    }
+                })
+            }
+        );
+        if (!fbRes.ok) console.error('Erro Firebase status:', await fbRes.text());
+
+        await refreshAllData();
+    } catch (err) {
+        alert('Erro: ' + err.message);
+    }
+}
+
+// ==================== RENOVAÇÃO COM CONEXÕES ====================
+async function renovarPin(pinId, pinCode) {
+    const mesesInput = prompt('Quantos meses deseja renovar? (Digite 300000 para Vitalício)', '1');
+    if (!mesesInput) return;
+
+    const duration = parseInt(mesesInput);
+    if (isNaN(duration) || duration <= 0) return alert('Número inválido de meses.');
+
+    const vida = isLifetimePlan(duration);
+
+    try {
+        const { data: pin, error: pinErr } = await supabaseClient
+            .from('pins_gerados').select('*').eq('id', pinId).single();
+        if (pinErr || !pin) throw new Error('PIN não encontrado.');
+
+        const plano = planosGlobal.find(p => Number(p.meses) === duration);
+        const baseCreditos = plano ? parseInt(plano.creditos_custo) : duration;
+
+        const conexoesAtuais = parseInt(pin.conexoes || 1);
+        let manterConexoes = true;
+        let totalCreditosDebitar = 0;
+        let custoExtraReais = 0;
+        let extraConexoes = 0;
+
+        if (isEspecial() && vida) {
+            await calculateDailySpecialState();
+            if (dailyState.restantesVitalicio <= 0) {
+                return alert(`Limite diário de ${dailyState.limiteVitalicio} PINs Vitalícios atingido para Cliente Especial.`);
+            }
+        }
+
+        if (conexoesAtuais > 1) {
+            extraConexoes = conexoesAtuais - 1;
+
+            if (isEspecial()) {
+                custoExtraReais = extraConexoes * parseFloat(configGlobal.custo_conexao_reais || 9);
+                const querPagar = confirm(
+                    `⭐ Cliente Especial — Renovação ${vida ? 'Vitalícia' : 'do plano'} é grátis.\n\n` +
+                    `Este PIN possui ${conexoesAtuais} conexões (${extraConexoes} extra).\n` +
+                    `Para MANTER as ${conexoesAtuais} conexões, será cobrado R$ ${custoExtraReais.toFixed(2).replace('.', ',')} via PIX.\n\n` +
+                    `OK = Manter ${conexoesAtuais} conexões e pagar via PIX\n` +
+                    `Cancelar = Renovar apenas com 1 conexão (grátis)`
+                );
+                manterConexoes = querPagar;
+            } else {
+                const custoExtraCred = extraConexoes * parseInt(configGlobal.custo_conexao_creditos || 1);
+                const totalComExtras = baseCreditos + custoExtraCred;
+                const querManter = confirm(
+                    `Este PIN possui ${conexoesAtuais} conexões (${extraConexoes} extra).\n\n` +
+                    `OK = Manter ${conexoesAtuais} conexões — custo total: ${totalComExtras} crédito(s)\n` +
+                    `Cancelar = Renovar apenas com 1 conexão — custo: ${baseCreditos} crédito(s)`
+                );
+                manterConexoes = querManter;
+                totalCreditosDebitar = manterConexoes ? totalComExtras : baseCreditos;
+
+                if ((revendedorData.creditos || 0) < totalCreditosDebitar) {
+                    return alert(`Créditos insuficientes! Você tem ${revendedorData.creditos || 0} e precisa de ${totalCreditosDebitar}.`);
+                }
+            }
+        } else {
+            if (!isEspecial()) {
+                totalCreditosDebitar = baseCreditos;
+                if ((revendedorData.creditos || 0) < totalCreditosDebitar) {
+                    return alert(`Créditos insuficientes! Você tem ${revendedorData.creditos || 0} e precisa de ${totalCreditosDebitar}.`);
+                }
+            }
+        }
+
+        const hoje = new Date();
+        const exp = new Date(pin.data_expiracao);
+        let base, novaExp, novaDuracao;
+
+        if (vida) {
+            base = new Date(getLifetimeExpiryIso());
+            novaExp = base.toISOString();
+            novaDuracao = LIFETIME_MONTHS;
+        } else {
+            base = exp > hoje ? exp : hoje;
+            base.setMonth(base.getMonth() + duration);
+            novaExp = base.toISOString();
+            novaDuracao = isLifetimePlan(pin.duracao_meses) ? duration : ((pin.duracao_meses || 0) + duration);
+        }
+
+        const novasConexoes = manterConexoes ? conexoesAtuais : 1;
+
+        await supabaseClient.from('pins_gerados').update({
+            data_expiracao: novaExp,
+            duracao_meses: novaDuracao,
+            status: 'ativo',
+            conexoes: novasConexoes
+        }).eq('id', pinId);
+
+        const nowIso = new Date().toISOString();
+        const fbRes = await fetch(
+            `https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${pinCode}?updateMask.fieldPaths=expirationDate&updateMask.fieldPaths=isActive&updateMask.fieldPaths=maxDevices&updateMask.fieldPaths=updatedAt&key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`,
+            {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    fields: {
+                        expirationDate: { timestampValue: novaExp },
+                        isActive: { booleanValue: true },
+                        maxDevices: { doubleValue: Number(novasConexoes) },
+                        updatedAt: { timestampValue: nowIso }
+                    }
+                })
+            }
+        );
+        if (!fbRes.ok) console.error('Erro Firebase renovação:', await fbRes.text());
+
+        if (!isEspecial() && totalCreditosDebitar > 0) {
+            await supabaseClient.from('revendedores')
+                .update({ creditos: (revendedorData.creditos || 0) - totalCreditosDebitar })
+                .eq('id', revendedorData.id);
+        }
+
+        if (isEspecial() && manterConexoes && conexoesAtuais > 1) {
+            await loadConfig();
+            paymentMode = 'renovacao_conexao';
+            paymentSubmitted = false;
+            selectedCredits = 0;
+            selectedPrice = custoExtraReais;
+            conexaoPinTarget = pinCode;
+            conexaoQtdTemp = extraConexoes;
+
+            document.getElementById('payment-modal-title').textContent = 'Pagar Conexões Extras da Renovação via PIX';
+            document.getElementById('modal-price').textContent = custoExtraReais.toFixed(2).replace('.', ',');
+            document.getElementById('modal-descricao').textContent = `PIN ${pinCode} • ${extraConexoes} conexão(ões) extra(s) mantida(s)`;
+            renderPixInfoModal();
+            document.getElementById('payment-modal').classList.add('active');
+
+            alert(`✅ PIN renovado ${vida ? 'como Vitalício' : 'até ' + base.toLocaleDateString('pt-BR')}!\nAgora envie o comprovante PIX de R$ ${custoExtraReais.toFixed(2).replace('.', ',')} para manter as ${conexoesAtuais} conexões.`);
+        } else {
+            alert(`✅ PIN ${pinCode} renovado ${vida ? 'como Vitalício' : 'até ' + base.toLocaleDateString('pt-BR')}! Conexões: ${novasConexoes}`);
+        }
+
+        await refreshAllData();
+    } catch (err) {
+        alert('Erro ao renovar PIN: ' + err.message);
+        console.error(err);
+    }
+}
+
+async function excluirPin(pinId, pinCode) {
+    if (!confirm(`Excluir o PIN ${pinCode}?`)) return;
+    try {
+        await supabaseClient.from('pins_gerados').delete().eq('id', pinId);
+        await fetch(`https://firestore.googleapis.com/v1/projects/bielrobo/databases/(default)/documents/pins/${pinCode}?key=AIzaSyAWPaJSClFWFC7TtPgXOkHj9CuWXbV1BMs`, { method: 'DELETE' }).catch(()=>{});
+        showToast('✅ PIN excluído!');
+        await refreshAllData();
+    } catch (err) { alert('Erro: ' + err.message); }
+}
+
+// ==================== REJEIÇÕES ====================
+function mostrarModalRejeicao(pedido) {
+    const usuarioNome = revendedorData?.nome || 'Usuário';
+    let pinAlvo = pedido.pin_alvo ? String(pedido.pin_alvo) : 'Sem PIN (Compra de Créditos)';
+    let itemTxt = `${pedido.creditos || 0} crédito(s)`;
+
+    if (pedido.tipo === 'conexao') {
+        itemTxt = `+${pedido.conexoes_qtd || 0} conexão(ões) extras`;
+    } else if (pedido.tipo === 'smarttv') {
+        pinAlvo = pedido.pin_alvo || 'SMART_TV';
+        itemTxt = `Dados Smart TV (${pedido.creditos || 0} mês(es) equiv.)`;
+    }
+
+    document.getElementById('rej-usuario').textContent = usuarioNome;
+    document.getElementById('rej-pin').textContent = pinAlvo;
+    document.getElementById('rej-creditos').textContent = itemTxt;
+    document.getElementById('rej-valor').textContent = parseFloat(pedido.valor || 0).toFixed(2).replace('.', ',');
+    document.getElementById('rej-data').textContent = new Date(pedido.rejeitado_em || pedido.created_at || Date.now()).toLocaleString('pt-BR');
+    document.getElementById('rej-motivo').textContent = pedido.observacoes || 'Comprovante inválido';
+    document.getElementById('modal-rejeicao').style.display = 'flex';
+}
+function fecharModalRejeicao() { document.getElementById('modal-rejeicao').style.display = 'none'; }
+
+async function verificarPedidosRejeitados() {
+    if (!revendedorData) return;
+    try {
+        const { data } = await supabaseClient
+            .from('pedidos').select('*')
+            .eq('revendedor_id', revendedorData.id)
+            .eq('status', 'rejeitado')
+            .or('notificado.is.null,notificado.eq.false')
+            .order('rejeitado_em', { ascending: false });
+        if (data && data.length) {
+            mostrarModalRejeicao(data[0]);
+            await supabaseClient.from('pedidos').update({ notificado: true }).eq('id', data[0].id);
+        }
+    } catch (e) {}
+}
+
+// ==================== AUTH ====================
+async function handleLogin(e) {
+    e.preventDefault();
+    const btn = document.getElementById('login-btn');
+    btn.disabled = true; btn.textContent = 'Entrando...';
+    try {
+        const { data, error } = await supabaseClient.auth.signInWithPassword({
+            email: document.getElementById('login-email').value,
+            password: document.getElementById('login-password').value
+        });
+        if (error) throw error;
+        currentUser = data.user;
+        await loadDashboard();
+    } catch (err) {
+        showMessage('Erro: ' + err.message, 'error');
+        btn.disabled = false; btn.textContent = 'Entrar';
+    }
+}
+
+async function handleRegister(e) {
+    e.preventDefault();
+    const nome = document.getElementById('register-name').value.trim();
+    const email = document.getElementById('register-email').value.trim();
+    const whatsapp = document.getElementById('register-phone').value.trim();
+    const senha = document.getElementById('register-password').value;
+    const confirm = document.getElementById('register-confirm').value;
+
+    if (!nome || !email || !whatsapp || !senha) return alert('Preencha todos os campos');
+    if (senha !== confirm) return alert('Senhas não coincidem');
+    if (senha.length < 6) return alert('Senha mínimo 6 caracteres');
+
+    const btn = document.getElementById('btn-criar-conta');
+    btn.disabled = true; btn.textContent = 'Criando...';
+
+    try {
+        const { data: authData, error: authErr } = await supabaseClient.auth.signUp({
+            email, password: senha, options: { data: { nome, whatsapp } }
+        });
+        if (authErr) throw authErr;
+
+        await new Promise(r => setTimeout(r, 400));
+
+        await supabaseClient.from('revendedores').insert([{
+            user_id: authData.user.id,
+            nome, email, whatsapp,
+            creditos: 0,
+            tipo_cliente: 'comum'
+        }]);
+
+        const { data: loginData, error: loginErr } = await supabaseClient.auth.signInWithPassword({ email, password: senha });
+        if (loginErr) {
+            currentUser = authData.user;
+        } else {
+            currentUser = loginData.user;
+        }
+        alert('✅ Conta criada! Entrando no painel...');
+        setTimeout(() => loadDashboard(), 500);
+    } catch (err) {
+        btn.disabled = false; btn.textContent = 'Criar Conta';
+        alert('Erro: ' + err.message);
+    }
+}
+
+async function logout() {
+    await supabaseClient.auth.signOut();
+    currentUser = null; revendedorData = null;
+    showLoginScreen();
+}
+
+function navigateTo(pageId) {
+    document.querySelectorAll('.menu-item').forEach(i => i.classList.remove('active'));
+    document.querySelector(`[data-page="${pageId}"]`)?.classList.add('active');
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById(pageId)?.classList.add('active');
+
+    if (pageId === 'smarttv-page') {
+        atualizarCustoSmartTV();
+        loadSmartTVHistory();
+    }
+}
+
+function copyPin() {
+    navigator.clipboard.writeText(document.getElementById('generated-pin').textContent);
+    alert('PIN copiado!');
+}
+function mostrarModalDownload() { document.getElementById('modal-download').style.display = 'flex'; }
+function fecharModalDownload() { document.getElementById('modal-download').style.display = 'none'; }
+function copiarCodigo() {
+    navigator.clipboard.writeText('7588119');
+    alert('✅ Código 7588119 copiado!\n\nCole no app Downloader da sua TV.');
+}
+
+// PWA SW
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(console.log);
+    });
+}
+
+// Install prompt
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    document.getElementById('installButton').style.display = 'block';
+});
+document.getElementById('installButton')?.addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    document.getElementById('installButton').style.display = 'none';
+});
+
+initTheme();
+try { setupEventListeners(); } catch (e) { console.error('Erro eventos:', e); }
+init();
+</script>
+</body>
+</html>
