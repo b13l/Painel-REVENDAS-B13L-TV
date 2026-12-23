@@ -1,6 +1,6 @@
 {
   "name": "B13L TV - Painel de Revenda",
-  "short_name": "B13L TV",
+  "short_name": "B13LTV - Painel",
   "description": "Painel de gerenciamento de PINs e créditos B13L TV",
   "start_url": "./painel-B13LTV.html",
   "scope": "./",
